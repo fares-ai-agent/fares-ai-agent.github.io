@@ -921,6 +921,12 @@ async function send(text, opts) {
         : 'مفيش رد رجع من السيرفر. جرّب تاني.';
     } else {
       var shown = cleanAcc(acc);
+      if (!shown) {
+        bubble.parentNode.className = 'msg bot err';
+        bubble.textContent = 'معلش، الرد جه ملخبط. اسألني تاني وأنا أجاوب من الأول.';
+        setStatus('الرد اتلخبط، جرّب تاني', false);
+        return;
+      }
       if (shown !== acc) bubble.innerHTML = render(shown);
       attachDownloads(bubble, shown);
       if (!usedTool && /```/.test(shown)) {
