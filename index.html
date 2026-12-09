@@ -295,6 +295,12 @@ textarea{
   header .row1{max-width:860px;margin:0 auto}
   #setDrawer{box-shadow:-18px 0 40px rgba(0,0,0,.35)}
 }
+
+/* ad zones (Free only) */
+.adzone{display:none;justify-content:center;align-items:center;margin:12px auto;max-width:340px;min-height:250px;overflow:hidden;border-radius:12px}
+.adzone.on{display:flex}
+.adzone iframe{border:0;border-radius:12px;background:transparent}
+.adfeed{margin:10px auto}
 </style>
 </head>
 <body>
@@ -335,6 +341,7 @@ textarea{
 </header>
 
 <main id="main">
+  <div class="adzone" id="adTop"></div>
   <div class="empty" id="empty">
     <p class="prompt">fares@ai:~$ <span class="cursor"></span></p>
     <h2 class="big">يلا بينا، عايز إيه؟</h2>
@@ -348,6 +355,7 @@ textarea{
   </div>
 </main>
 
+<div class="adzone" id="adBottom"></div>
 <footer>
   <div class="composer">
     <textarea id="q" rows="1" placeholder="اكتب رسالتك هنا…" enterkeyhint="send"></textarea>
@@ -1199,6 +1207,7 @@ function renderPlans(info) {
   if (t) t.textContent = used === null ? '—' : (used + ' / ' + (cap ? cap : '∞'));
   if (bar) bar.style.width = cap ? Math.min(100, Math.round(used / cap * 100)) + '%' : '4%';
   if (note) note.textContent = cap ? 'الحد بيرجع تاني بعد نص الليل.' : 'خطتك من غير حد يومي.';
+  if (typeof renderAds === 'function') renderAds();
 }
 
 async function loadPlan() {
@@ -1212,6 +1221,54 @@ async function loadPlan() {
     if (ml) ml.textContent = (ME && ME.signed_in) ? (ME.email || '') : 'سجّل دخولك بجوجل عشان الخطة والحد اليومي يشتغلوا';
     if (av) av.textContent = (ME && ME.signed_in) ? String(ME.name || ME.email || 'F').charAt(0).toUpperCase() : '؟';
   } catch (e) {}
+}
+
+
+// ---- ads: display banner, Free plan only ---------------------------------
+var AD_KEY = '4443d11117667b79c4c82026e8d8e424';
+var AD_SRC = 'https://bauval.org/22/4443d11117667b79c4c82026e8d8e424';
+function adFrame() {
+  var f = document.createElement('iframe');
+  f.width = '300'; f.height = '250'; f.scrolling = 'no'; f.frameBorder = '0';
+  f.title = 'ad';
+  f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>' +
+    '<script>atOptions = {"key":"' + AD_KEY + '","format":"iframe","height":250,"width":300,"params":{}};<\/script>' +
+    '<script data-cfasync="false" src="' + AD_SRC + '"><\/script></body></html>';
+  return f;
+}
+function fillZone(id) {
+  var z = document.getElementById(id);
+  if (!z) return;
+  if (!z.firstChild) z.appendChild(adFrame());
+  z.classList.add('on');
+}
+function clearAds() {
+  ['adTop', 'adBottom'].forEach(function (id) {
+    var z = document.getElementById(id);
+    if (z) { z.classList.remove('on'); z.innerHTML = ''; }
+  });
+  var f = document.getElementById('adFeed');
+  if (f) f.remove();
+}
+function placeFeedAd() {
+  var old = document.getElementById('adFeed');
+  if (old) old.remove();
+  var main = document.getElementById('main');
+  if (!main || !PLAN_INFO || PLAN_INFO.plan !== 'free') return;
+  var msgs = main.querySelectorAll('.msg');
+  if (msgs.length < 2) return;
+  var z = document.createElement('div');
+  z.className = 'adzone adfeed on';
+  z.id = 'adFeed';
+  z.appendChild(adFrame());
+  msgs[msgs.length - 1].parentNode.insertBefore(z, msgs[msgs.length - 1]);
+}
+function renderAds() {
+  var free = PLAN_INFO && PLAN_INFO.plan === 'free';
+  if (!free) { clearAds(); return; }
+  fillZone('adTop');
+  fillZone('adBottom');
+  placeFeedAd();
 }
 
 function openSettings() {
