@@ -814,19 +814,17 @@ async function loadMe() {
   var gateBtn = document.getElementById('gbtn');
   var gateSkip = document.getElementById('gskip');
   if (gateBtn) gateBtn.onclick = goSignIn;
-  if (gateSkip) gateSkip.onclick = function () {
-    try { localStorage.setItem('fares_gate_skip', '1'); } catch (e) {}
-    if (gateEl) gateEl.hidden = true;
-  };
+  if (gateSkip) gateSkip.onclick = goSignIn;
+  if (gateSkip) gateSkip.textContent = 'سجّل دخولك بجوجل';
   loadMe().then(function () {
     if (ME && ME.signed_in) {
       if (gateEl) gateEl.hidden = true;
       pullChats();
+      if (typeof loadPlan === 'function') loadPlan();
       return;
     }
-    var skipped = '';
-    try { skipped = localStorage.getItem('fares_gate_skip') || ''; } catch (e) {}
-    if (gateEl && !skipped) gateEl.hidden = false;
+    if (gateEl) gateEl.hidden = false;
+    if (typeof loadPlan === 'function') loadPlan();
   });
 })();
 
@@ -929,6 +927,11 @@ async function send(text, opts) {
     text = (extra + '\n\n' + text).trim();
   }
   if ((!text && !pendingImages.length) || busy) return;
+  if (!SESS) {
+    var g0 = document.getElementById('gate');
+    if (g0) g0.hidden = false;
+    return;
+  }
   lastUserText = text;
   var sentImages = retry ? (opts.images || []) : pendingImages.slice();
   if (!retry) { pendingImages = []; pendingFiles = []; renderAttach(); }
@@ -986,6 +989,15 @@ async function send(text, opts) {
         bubble.parentNode.className = 'msg bot err';
         bubble.textContent = 'موديلي محتاج موافقة واحدة منك عشان يشتغل';
         setStatus('موديلي مستني موافقة', false);
+        return;
+      }
+      if (info && info.error === 'signin_required') {
+        failed = true;
+        bubble.parentNode.className = 'msg bot err';
+        bubble.textContent = 'سجّل دخولك بجوجل الأول عشان الشات يفتح.';
+        setStatus('محتاج تسجيل دخول', false);
+        var g1 = document.getElementById('gate');
+        if (g1) g1.hidden = false;
         return;
       }
       if (info && info.error === 'all_failed') {
