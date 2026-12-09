@@ -104,6 +104,8 @@ main{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:14px 12px
   padding:10px 12px;overflow-x:auto;margin:8px 0;font-size:12.5px;line-height:1.6;
 }
 .b pre code{background:none;padding:0}
+.warnhead{display:flex;gap:7px;align-items:flex-start;border:1px dashed #ff3b5c;border-radius:10px;background:rgba(255,59,92,.07);padding:7px 9px;margin:0 0 10px;font-size:12.5px;line-height:1.6;color:#ffb3c0;direction:rtl;text-align:right}
+.warnhead b{color:#ff5c78;font-weight:800}
 .warnbox{margin:12px 0 2px;border:1px solid #ff3b5c;border-inline-start-width:4px;border-radius:12px;background:linear-gradient(180deg,rgba(255,59,92,.13),rgba(255,59,92,.05));padding:10px 12px;direction:rtl;text-align:right}
 .warnbox .wt{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-weight:800;font-size:13px;color:#ff5c78;letter-spacing:.02em;margin-bottom:6px}
 .warnbox .wt .wi{width:18px;height:18px;border-radius:6px;background:rgba(255,59,92,.18);display:flex;align-items:center;justify-content:center;font-size:11px}
@@ -467,7 +469,7 @@ function paint() {
     emptyEl.style.display = '';
   } else {
     emptyEl.style.display = 'none';
-    msgs.forEach(function (m) { var _b = addBubble(m.role, m.content, null, true); if (m.warn && m.role === 'assistant') _b.appendChild(warnBox(m.warn)); });
+    msgs.forEach(function (m) { var _b = addBubble(m.role, m.content, null, true); if (m.role === 'assistant' && m.warnHead) _b.innerHTML = warnHeadHtml(m.warnHead) + _b.innerHTML; if (m.warn && m.role === 'assistant') _b.appendChild(warnBox(m.warn)); });
   }
   scroll();
 }
@@ -664,6 +666,9 @@ function addBubble(role, text, cls, quiet) {
   mainEl.appendChild(wrap);
   if (!quiet) scroll();
   return b;
+}
+function warnHeadHtml(t) {
+  return '<div class="warnhead"><b>!</b><span>' + esc(t) + '</span></div>';
 }
 var LAST_WARN = null;
 function warnBox(w) {
@@ -891,6 +896,7 @@ async function send(text, opts) {
   var gotFirst = false;
   var usedTool = false;
   var pendingWarn = null;
+  var warnHead = null;
   var failed = false;
   var streamErr = null;
   var ctl = new AbortController();
@@ -962,6 +968,7 @@ async function send(text, opts) {
           }
           usedTool = true; showTool(obj.tool); armStall(); continue;
         }
+        if (obj && obj.warnHead) { warnHead = obj.warnHead; bubble.innerHTML = warnHeadHtml(warnHead); continue; }
         if (obj && obj.warn) { pendingWarn = obj.warn; continue; }
         if (obj && obj.error) { streamErr = obj.error; continue; }
         var delta = obj && obj.choices && obj.choices[0] && obj.choices[0].delta;
@@ -969,7 +976,7 @@ async function send(text, opts) {
           if (!gotFirst) { gotFirst = true; setStatus(used === 'mine' ? 'موديلي بيرد…' : 'بيرد…'); }
           armStall();
           acc += delta.content;
-          bubble.innerHTML = render(cleanAcc(acc));
+          bubble.innerHTML = (warnHead ? warnHeadHtml(warnHead) : '') + render(cleanAcc(acc));
           bubble.appendChild(cursor);
           scroll();
         }
@@ -990,7 +997,7 @@ async function send(text, opts) {
         setStatus('الرد اتلخبط، جرّب تاني', false);
         return;
       }
-      if (shown !== acc) bubble.innerHTML = render(shown);
+      if (shown !== acc || warnHead) bubble.innerHTML = (warnHead ? warnHeadHtml(warnHead) : '') + render(shown);
       attachDownloads(bubble, shown);
       if (!usedTool && /```/.test(shown)) {
         var runBtn = document.createElement('button');
@@ -1003,7 +1010,10 @@ async function send(text, opts) {
         bubble.appendChild(runBtn);
       }
       if (pendingWarn) { bubble.appendChild(warnBox(pendingWarn)); }
-      msgs.push(pendingWarn ? { role: 'assistant', content: shown, warn: pendingWarn } : { role: 'assistant', content: shown });
+      var _rec = { role: 'assistant', content: shown };
+      if (pendingWarn) _rec.warn = pendingWarn;
+      if (warnHead) _rec.warnHead = warnHead;
+      msgs.push(_rec);
       syncCurrent();
       setStatus('جاهز');
     }
