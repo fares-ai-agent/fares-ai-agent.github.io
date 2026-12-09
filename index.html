@@ -1227,13 +1227,12 @@ async function loadPlan() {
 // ---- ads: display banner, Free plan only ---------------------------------
 var AD_KEY = '4443d11117667b79c4c82026e8d8e424';
 var AD_SRC = 'https://bauval.org/22/4443d11117667b79c4c82026e8d8e424';
+var AD_SLOT = 0;
 function adFrame() {
   var f = document.createElement('iframe');
   f.width = '300'; f.height = '250'; f.scrolling = 'no'; f.frameBorder = '0';
   f.title = 'ad';
-  f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>' +
-    '<script>atOptions = {"key":"' + AD_KEY + '","format":"iframe","height":250,"width":300,"params":{}};<\/script>' +
-    '<script data-cfasync="false" src="' + AD_SRC + '"><\/script></body></html>';
+  f.src = 'ads.html?slot=' + (AD_SLOT++) + '&t=' + Date.now();
   return f;
 }
 function fillZone(id) {
