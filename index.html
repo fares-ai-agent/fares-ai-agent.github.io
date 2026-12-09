@@ -1225,6 +1225,9 @@ async function loadPlan() {
 
 
 // ---- ads: display banner, Free plan only ---------------------------------
+// Master switch: the network served a gambling (casino bonus) creative, so ads are paused
+// until the owner decides. Flip to true to turn the Free-only slots back on.
+var ADS_ENABLED = false;
 var AD_KEY = '4443d11117667b79c4c82026e8d8e424';
 var AD_SRC = 'https://bauval.org/22/4443d11117667b79c4c82026e8d8e424';
 var AD_SLOT = 0;
@@ -1263,6 +1266,7 @@ function placeFeedAd() {
   msgs[msgs.length - 1].parentNode.insertBefore(z, msgs[msgs.length - 1]);
 }
 function renderAds() {
+  if (!ADS_ENABLED) { clearAds(); return; }
   var free = PLAN_INFO && PLAN_INFO.plan === 'free';
   if (!free) { clearAds(); return; }
   fillZone('adTop');
