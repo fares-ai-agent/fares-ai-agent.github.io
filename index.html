@@ -272,6 +272,29 @@ textarea{
 .plan button{margin-top:10px;width:100%;padding:9px;border-radius:11px;border:1px solid var(--line);background:transparent;color:var(--mut);font-family:inherit;font-size:13px;cursor:not-allowed;opacity:.75}
 .adslot{margin-top:12px;border:1px dashed var(--line);border-radius:14px;padding:18px 12px;text-align:center;color:var(--mut);font-family:var(--mono);font-size:11px;letter-spacing:.05em}
 .adslot small{display:block;margin-top:6px;font-size:10px;opacity:.7}
+
+/* responsive: phone gets real full-page settings, desktop a side panel */
+.srow{display:block;width:100%;text-align:right;padding:12px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;font-family:inherit;font-size:14px;margin-bottom:8px;cursor:pointer}
+@media (max-width:760px){
+  .brand small{display:none}
+  .statusline{display:none}
+  header .row1{gap:6px}
+  #setDrawer{
+    width:100%;max-width:100%;right:0;left:0;border-left:0;transform:translateY(102%);
+    z-index:20;
+  }
+  #setDrawer.on{transform:translateY(0)}
+  #drawer{width:100%;max-width:100%}
+  .sbody{padding:14px 14px 40px}
+  main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .plan{padding:16px}
+}
+@media (min-width:761px){
+  #setDrawer{width:420px}
+  main{max-width:860px;margin:0 auto}
+  header .row1{max-width:860px;margin:0 auto}
+  #setDrawer{box-shadow:-18px 0 40px rgba(0,0,0,.35)}
+}
 </style>
 </head>
 <body>
@@ -294,12 +317,12 @@ textarea{
     <div class="logo">F</div>
     <div class="brand">FARES AI<small>مساعدك الشخصي بالعربي</small></div>
     <div class="spacer"></div>
-    <div class="statusline"><span class="dot" id="dot"></span><span class="status" id="stat">جاهز</span></div>
+    <div class="statusline"><span class="dot" id="dot"></span></div>
     <button class="planchip" id="planChip" aria-label="الخطة">Free</button>
     <button class="iconbtn" id="setBtn" aria-label="الإعدادات" title="الإعدادات">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
-    <button class="iconbtn" id="signBtn" aria-label="تسجيل الدخول" title="تسجيل الدخول">
+    <button class="iconbtn" id="signBtn" style="display:none" aria-label="تسجيل الدخول" title="تسجيل الدخول">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     </button>
     <button class="iconbtn" id="histBtn" aria-label="المحادثات القديمة">
@@ -358,6 +381,10 @@ textarea{
       <div class="bar"><i id="useBar"></i></div>
       <div style="font-size:11px;color:var(--mut);margin-top:8px" id="useNote">الحد بيترجع تاني بعد نص الليل.</div>
     </div>
+
+    <div class="sec">المحادثات</div>
+    <button class="srow" id="histRow">المحادثات القديمة</button>
+    <button class="srow" id="authRow">تسجيل الدخول / الخروج</button>
 
     <div class="sec">الخطط</div>
     <div id="plansBox"></div>
@@ -1203,6 +1230,19 @@ function closeSettings() {
   if (b) b.onclick = openSettings;
   if (chip) chip.onclick = openSettings;
   if (c) c.onclick = closeSettings;
+  var hr = document.getElementById('histRow');
+  if (hr) hr.onclick = function () { closeSettings(); setTimeout(openDrawer, 120); };
+  var ar = document.getElementById('authRow');
+  if (ar) ar.onclick = function () {
+    if (ME && ME.signed_in) {
+      if (!confirm('تخرج من حساب ' + (ME.email || '') + '؟')) return;
+      SESS = ''; ME = null;
+      try { localStorage.removeItem('fares_sess'); } catch (e) {}
+      paintSign(); loadPlan();
+      return;
+    }
+    goSignIn();
+  };
 })();
 
 document.getElementById('closeHist').addEventListener('click', closeDrawer);
