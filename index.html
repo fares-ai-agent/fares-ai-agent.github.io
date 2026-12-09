@@ -507,11 +507,53 @@ function openDrawer() { renderList(); drawer.classList.add('on'); scrim.classLis
 function closeDrawer() { drawer.classList.remove('on'); scrim.classList.remove('on'); }
 
 var holdUntil = 0, holdTimer = null, pendingStatus = null;
+var META_EN = /^(we need|we should|we must|we'll|we will|the user|user (asked|wants|says)|i need|i'll|i will|i'm going|let me|okay|ok,|so,|now,|json|output|return|assistant|tool call|response|first,|next,|then,|note:|actually|maybe|hmm|sure,|certainly)/i;
+var LEAK_EN = /(just the json|the json|json format|tool call|tool_call|as an ai|i should output|no arabic|in arabic)/i;
+function stripToolJson(t) {
+  var s = String(t), out = '', i = 0;
+  for (;;) {
+    var j = s.indexOf('{"tool"', i);
+    if (j < 0) { out += s.slice(i); break; }
+    out += s.slice(i, j);
+    var depth = 0, k = j, inStr = false, esc = false, end = -1;
+    for (; k < s.length; k++) {
+      var c = s.charAt(k);
+      if (inStr) {
+        if (esc) esc = false;
+        else if (c === '\\') esc = true;
+        else if (c === '"') inStr = false;
+        continue;
+      }
+      if (c === '"') inStr = true;
+      else if (c === '{') depth++;
+      else if (c === '}') { depth--; if (depth === 0) { end = k + 1; break; } }
+    }
+    if (end < 0) break;
+    i = end;
+    while (i < s.length && ' \t\r\n'.indexOf(s.charAt(i)) >= 0) i++;
+  }
+  return out;
+}
+function stripLeak(t) {
+  var lines = String(t).split('\n'), out = [], fence = false;
+  for (var i = 0; i < lines.length; i++) {
+    var ln = lines[i];
+    if (/^\s*```/.test(ln)) { fence = !fence; out.push(ln); continue; }
+    if (fence) { out.push(ln); continue; }
+    if (!/[\u0600-\u06FF]/.test(ln)) {
+      var q = ln.trim();
+      if (!q) { out.push(ln); continue; }
+      if (META_EN.test(q) || LEAK_EN.test(q)) continue;
+      if (/^[{}\[\],:"\s]+$/.test(q)) continue;
+      if (/^\{\s*"tool"/.test(q)) continue;
+      if (/^(guess|json|tool)\b/i.test(q) && q.length < 140) continue;
+    }
+    out.push(ln);
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\s+/, '');
+}
 function cleanAcc(t) {
-  return String(t)
-    .replace(/\{\s*"tool"\s*:[\s\S]*?\}\s*/g, '')
-    .replace(/\{\s*"tool"\s*:[\s\S]*$/g, '')
-    .trim();
+  return stripLeak(stripToolJson(t)).trim();
 }
 
 function setStatus(t, ok) {
