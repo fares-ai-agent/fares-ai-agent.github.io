@@ -576,8 +576,17 @@ function stripLeak(t) {
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\s+/, '');
 }
+function stripToolFences(t) {
+  return String(t).replace(/```([a-zA-Z0-9+#-]*)\n?([\s\S]*?)```/g, function (all, lang, body) {
+    var q = String(body).trim();
+    var isJson = /^(json|tool|tools)$/i.test(lang || '');
+    if (isJson && (!q || (q.charAt(0) === '{' && /"tool"\s*:/.test(q)))) return '';
+    if (q.charAt(0) === '{' && /"tool"\s*:/.test(q)) return '';
+    return all;
+  });
+}
 function cleanAcc(t) {
-  return stripLeak(stripToolJson(t)).trim();
+  return stripLeak(stripToolJson(stripToolFences(t))).trim();
 }
 
 function setStatus(t, ok) {
