@@ -591,12 +591,21 @@ function scroll() { mainEl.scrollTop = mainEl.scrollHeight; }
 
 function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function render(text) {
-  var out = esc(text);
-  out = out.replace(/```([a-zA-Z0-9+#-]*)\n?([\s\S]*?)```/g, function (_, lang, code) {
-    return '<pre><code>' + code.replace(/\n$/, '') + '</code></pre>';
-  });
-  out = out.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-  out = out.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  var parts = String(text).split(/(```[a-zA-Z0-9+#-]*\n?[\s\S]*?```)/g);
+  var out = parts.map(function (p) {
+    if (p.slice(0, 3) === '```') {
+      var m = p.match(/^```([a-zA-Z0-9+#-]*)\n?([\s\S]*?)```$/);
+      var code = m ? m[2] : p.slice(3);
+      return '<pre><code>' + esc(code.replace(/\n$/, '')) + '</code></pre>';
+    }
+    var t = esc(p);
+    t = t.replace(/^#{1,6}\s*(.+)$/gm, '<strong>$1</strong>');
+    t = t.replace(/^\s*[-—–]{3,}\s*$/gm, '');
+    t = t.replace(/^\s*[—–]\s*$/gm, '');
+    t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    t = t.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    return t;
+  }).join('');
   return out;
 }
 
