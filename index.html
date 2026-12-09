@@ -31,6 +31,24 @@ body::before{
              radial-gradient(480px 280px at 10% 0%,rgba(0,255,156,.07),transparent 70%);
 }
 header,main,footer{position:relative;z-index:1}
+/* cheap terminal scanlines: one static layer, no animation, no filters */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:2;
+  background:repeating-linear-gradient(180deg,rgba(0,255,156,.035) 0 1px,transparent 1px 3px);
+}
+.brand{text-shadow:0 0 12px rgba(0,255,156,.35)}
+.logo{box-shadow:0 0 18px rgba(0,255,156,.35)}
+.iconbtn,.chip,.b,.tool,.ditem,.gbtn,.eb{transition:transform .12s ease,background .12s ease,border-color .12s ease,box-shadow .12s ease}
+.iconbtn:active,.chip:active,.eb:active,.gbtn:active{transform:scale(.97)}
+.msg .b{animation:pop .14s ease-out}
+@keyframes pop{from{opacity:.35;transform:translateY(3px)}to{opacity:1;transform:none}}
+/* boot line: shows once, slides away */
+.boot{
+  position:fixed;top:0;left:0;right:0;z-index:70;font:11px/1 var(--mono);letter-spacing:.4px;
+  color:var(--acc);background:rgba(0,255,156,.07);border-bottom:1px solid rgba(0,255,156,.18);
+  padding:7px 10px;text-align:left;direction:ltr;animation:bootOut 2.4s ease-in forwards;
+}
+@keyframes bootOut{0%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-100%)}}
 
 header{
   flex:0 0 auto;padding:10px 12px 8px;
@@ -146,7 +164,7 @@ main{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:14px 12px
 .gnote{font-size:11px;color:var(--mut);opacity:.8;margin:14px 0 0;line-height:1.6}
 .empty p{margin:0 0 4px}
 .chips{display:flex;flex-direction:column;gap:8px;margin-top:18px;text-align:start}
-.chip{
+.chip{font-family:var(--mono);
   background:var(--card);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:13.5px;
   padding:11px 13px;border-radius:13px;cursor:pointer;display:flex;align-items:center;gap:9px;
 }
@@ -167,7 +185,7 @@ textarea{
   cursor:pointer;display:flex;align-items:center;justify-content:center;
 }
 .send[disabled]{opacity:.5;cursor:not-allowed}
-.hint{font-size:11px;color:var(--mut);text-align:center;margin-top:6px}
+.hint{font-family:var(--mono);font-size:11px;color:var(--mut);text-align:center;margin-top:6px}
 
 /* history drawer */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:8;opacity:0;pointer-events:none;transition:opacity .16s}
@@ -222,6 +240,7 @@ textarea{
 </style>
 </head>
 <body>
+<div class="boot" id="boot">&gt; booting fares-ai ... ok &middot; terminal ready</div>
 <div class="gate" id="gate" hidden>
   <div class="gatebox">
     <div class="glogo">F</div>
@@ -255,9 +274,9 @@ textarea{
 
 <main id="main">
   <div class="empty" id="empty">
-    <p class="prompt">fares@ai:~$</p>
-    <h2 class="big">إيه اللي محتاجه؟</h2>
-    <p>اسأل بالعربي، أو اطلب كود، أو خلّيني أشرحلك حاجة.</p>
+    <p class="prompt">fares@ai:~$ <span class="cursor"></span></p>
+    <h2 class="big">يلا بينا، عايز إيه؟</h2>
+    <p>كود، ثغرة، بحث، لعبة تتبني، أو سيرفر يتأمّن. قول وأنا أشيل.</p>
     <div class="chips">
       <button class="chip"><b>?</b> اشرحلي الـAPI ببساطة</button>
       <button class="chip"><b>&lt;/&gt;</b> اكتبلي كود بايثون يقرأ ملف CSV</button>
