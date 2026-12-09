@@ -819,7 +819,7 @@ function envDownload(path) {
   if (!path) return;
   if (!envPass) { askPass(); return; }
   var a = document.createElement('a');
-  a.href = API + '/env/file?pass=' + encodeURIComponent(envPass) + '&path=' + encodeURIComponent(path);
+  a.href = API + '/env/file?pass=' + encodeURIComponent(envPass) + '&path=' + encodeURIComponent(path) + '&t=' + encodeURIComponent(SESS);
   a.download = path.split('/').pop() || 'file';
   document.body.appendChild(a); a.click(); a.remove();
 }
