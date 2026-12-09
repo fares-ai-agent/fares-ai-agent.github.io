@@ -251,6 +251,27 @@ textarea{
 .runbtn{margin-top:8px;display:inline-block}
 .eb{display:inline-block;background:var(--grad);color:#04170f;border:0;border-radius:10px;padding:8px 14px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}
 .eb:disabled{opacity:.55;cursor:default}
+
+/* plan + settings */
+.planchip{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);cursor:pointer}
+.planchip.on{color:#0a0;border-color:#0a0}
+.sbody{flex:1;overflow-y:auto;padding:12px}
+.sec{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--mut);margin:14px 2px 8px;text-transform:uppercase}
+.acct{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02)}
+.acct .av{width:34px;height:34px;border-radius:50%;background:#0a0;color:#031;display:grid;place-items:center;font-weight:800}
+.acct .em{font-size:12px;color:var(--mut);word-break:break-all}
+.usage{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px}
+.usage .bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}
+.usage .bar i{display:block;height:100%;background:#0a0;width:0}
+.plan{position:relative;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;background:rgba(255,255,255,.02)}
+.plan.cur{border-color:#0a0;box-shadow:0 0 0 1px #0a0 inset}
+.plan h4{margin:0;font-size:15px}
+.plan .price{font-family:var(--mono);font-size:13px;color:#0a0;margin-top:4px}
+.plan .cap{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.6}
+.plan .soon{position:absolute;top:12px;left:12px;font-family:var(--mono);font-size:9px;letter-spacing:.06em;padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.plan button{margin-top:10px;width:100%;padding:9px;border-radius:11px;border:1px solid var(--line);background:transparent;color:var(--mut);font-family:inherit;font-size:13px;cursor:not-allowed;opacity:.75}
+.adslot{margin-top:12px;border:1px dashed var(--line);border-radius:14px;padding:18px 12px;text-align:center;color:var(--mut);font-family:var(--mono);font-size:11px;letter-spacing:.05em}
+.adslot small{display:block;margin-top:6px;font-size:10px;opacity:.7}
 </style>
 </head>
 <body>
@@ -274,6 +295,10 @@ textarea{
     <div class="brand">FARES AI<small>مساعدك الشخصي بالعربي</small></div>
     <div class="spacer"></div>
     <div class="statusline"><span class="dot" id="dot"></span><span class="status" id="stat">جاهز</span></div>
+    <button class="planchip" id="planChip" aria-label="الخطة">Free</button>
+    <button class="iconbtn" id="setBtn" aria-label="الإعدادات" title="الإعدادات">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
     <button class="iconbtn" id="signBtn" aria-label="تسجيل الدخول" title="تسجيل الدخول">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     </button>
@@ -311,6 +336,38 @@ textarea{
 </footer>
 
 <div class="scrim" id="scrim"></div>
+<aside class="drawer" id="setDrawer" aria-label="الإعدادات">
+  <div class="dhead">
+    <b>الإعدادات</b>
+    <div style="flex:1"></div>
+    <button class="iconbtn" id="setClose" aria-label="إغلاق">✕</button>
+  </div>
+  <div class="sbody">
+    <div class="sec">الحساب</div>
+    <div class="acct" id="acctBox">
+      <div class="av" id="acctAv">؟</div>
+      <div>
+        <div id="acctName" style="font-weight:700">مش داخل بحساب</div>
+        <div class="em" id="acctMail">سجّل دخولك بجوجل عشان الخطة والحد اليومي يشتغلوا</div>
+      </div>
+    </div>
+    <div class="usage">
+      <div style="display:flex;justify-content:space-between;font-size:13px">
+        <span>استخدام النهاردة</span><span id="useTxt" style="font-family:var(--mono)">—</span>
+      </div>
+      <div class="bar"><i id="useBar"></i></div>
+      <div style="font-size:11px;color:var(--mut);margin-top:8px" id="useNote">الحد بيترجع تاني بعد نص الليل.</div>
+    </div>
+
+    <div class="sec">الخطط</div>
+    <div id="plansBox"></div>
+
+    <div id="adSlotWrap"></div>
+    <div style="font-size:11px;color:var(--mut);margin:14px 2px 24px;line-height:1.7">
+      الدفع مش متفعّل خالص دلوقتي. الخطط المدفوعة ظاهرة عشان تشوفها بس، ومفيش أي مبلغ بيتحسب.
+    </div>
+  </div>
+</aside>
 <aside class="drawer" id="drawer" aria-label="المحادثات">
   <div class="dhead">
     <b>محادثاتك</b>
@@ -1064,6 +1121,78 @@ document.getElementById('dnew').addEventListener('click', function () {
   closeDrawer();
 });
 document.getElementById('histBtn').addEventListener('click', openDrawer);
+// ---- plans + settings ----------------------------------------------------
+var PLAN_INFO = null;
+function planLabel(id){ return id === 'pro' ? 'Pro' : id === 'max' ? 'Max' : 'Free'; }
+function renderPlans(info) {
+  PLAN_INFO = info;
+  var box = document.getElementById('plansBox');
+  if (!box) return;
+  var cur = info && info.plan ? info.plan : 'free';
+  var plans = (info && info.plans) || [];
+  var html = '';
+  for (var i = 0; i < plans.length; i++) {
+    var p = plans[i];
+    var isCur = p.id === cur;
+    html += '<div class="plan' + (isCur ? ' cur' : '') + '">' +
+      (p.paid ? '<span class="soon">قريباً</span>' : '') +
+      '<h4>' + esc(p.name) + (isCur ? ' · خطتك' : '') + '</h4>' +
+      '<div class="price">' + esc(p.price) + '</div>' +
+      '<div class="cap">' + esc(p.cap_text) + '</div>' +
+      '<button disabled>' + (isCur ? 'مفعّلة' : 'الدفع لسه مش متفعّل') + '</button>' +
+      '</div>';
+  }
+  box.innerHTML = html;
+
+  var chip = document.getElementById('planChip');
+  if (chip) { chip.textContent = planLabel(cur); chip.classList.toggle('on', cur === 'free'); }
+
+  var wrap = document.getElementById('adSlotWrap');
+  if (wrap) {
+    wrap.innerHTML = cur === 'free'
+      ? '<div class="adslot">مساحة إعلان<small>فاضية دلوقتي · بتظهر لخطة Free بس</small></div>'
+      : '';
+  }
+
+  var used = info && typeof info.used === 'number' ? info.used : null;
+  var cap = info && info.cap ? info.cap : 0;
+  var t = document.getElementById('useTxt'), bar = document.getElementById('useBar'), note = document.getElementById('useNote');
+  if (t) t.textContent = used === null ? '—' : (used + ' / ' + (cap ? cap : '∞'));
+  if (bar) bar.style.width = cap ? Math.min(100, Math.round(used / cap * 100)) + '%' : '4%';
+  if (note) note.textContent = cap ? 'الحد بيرجع تاني بعد نص الليل.' : 'خطتك من غير حد يومي.';
+}
+
+async function loadPlan() {
+  var url = API + '/plan';
+  try {
+    var r = await fetch(url, { headers: authHeaders() });
+    var j = await r.json();
+    renderPlans(j);
+    var nm = document.getElementById('acctName'), ml = document.getElementById('acctMail'), av = document.getElementById('acctAv');
+    if (nm) nm.textContent = (ME && ME.signed_in) ? (ME.name || 'حسابك') : 'مش داخل بحساب';
+    if (ml) ml.textContent = (ME && ME.signed_in) ? (ME.email || '') : 'سجّل دخولك بجوجل عشان الخطة والحد اليومي يشتغلوا';
+    if (av) av.textContent = (ME && ME.signed_in) ? String(ME.name || ME.email || 'F').charAt(0).toUpperCase() : '؟';
+  } catch (e) {}
+}
+
+function openSettings() {
+  var d = document.getElementById('setDrawer'), sc = document.getElementById('scrim');
+  if (d) d.classList.add('on');
+  if (sc) sc.classList.add('on');
+  loadPlan();
+}
+function closeSettings() {
+  var d = document.getElementById('setDrawer'), sc = document.getElementById('scrim');
+  if (d) d.classList.remove('on');
+  if (sc) sc.classList.remove('on');
+}
+(function wireSettings() {
+  var b = document.getElementById('setBtn'), c = document.getElementById('setClose'), chip = document.getElementById('planChip');
+  if (b) b.onclick = openSettings;
+  if (chip) chip.onclick = openSettings;
+  if (c) c.onclick = closeSettings;
+})();
+
 document.getElementById('closeHist').addEventListener('click', closeDrawer);
 scrim.addEventListener('click', closeDrawer);
 if (fastBtn) fastBtn.addEventListener('click', function () { setModel('fast'); });
