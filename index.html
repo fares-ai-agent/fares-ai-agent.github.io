@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>FARES AI</title>
 <meta name="description" content="FARES AI — شات ذكي بالعربي.">
-<meta name="theme-color" content="#080b12">
+<meta name="theme-color" content="#050706">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23080b12'/%3E%3Cpath d='M20 46V18h9c6.6 0 10.5 3.4 10.5 9.2S35.6 36.4 29 36.4h-3.6' stroke='%2340e0a3' stroke-width='4.4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='44' cy='44' r='3.2' fill='%2340e0a3'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#080b12; --bg2:#0b1019; --card:#111a26; --card2:#16202e;
-  --line:#1c2735; --line2:#243244; --ink:#e9f0fa; --mut:#8496ad;
-  --acc:#3fe0a3; --acc2:#39c2ff; --bad:#ff7b85;
-  --grad:linear-gradient(135deg,#3fe0a3 0%,#39c2ff 100%);
+  --bg:#050706; --bg2:#070b09; --card:#0b120e; --card2:#101a14;
+  --line:#152118; --line2:#1d2f23; --ink:#d9ffe9; --mut:#7c9a88;
+  --acc:#00ff9c; --acc2:#19c98a; --bad:#ff5d6c;
+  --grad:linear-gradient(135deg,#00ff9c 0%,#00b877 100%);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;
   --r:18px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -26,8 +27,8 @@ body{
 /* soft top glow without backdrop filters (cheap on weak phones) */
 body::before{
   content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:radial-gradient(520px 300px at 85% -8%,rgba(57,194,255,.18),transparent 70%),
-             radial-gradient(480px 280px at 10% 0%,rgba(63,224,163,.12),transparent 70%);
+  background:radial-gradient(520px 300px at 85% -8%,rgba(0,255,156,.10),transparent 70%),
+             radial-gradient(480px 280px at 10% 0%,rgba(0,255,156,.07),transparent 70%);
 }
 header,main,footer{position:relative;z-index:1}
 
@@ -41,13 +42,13 @@ header{
 .logo{
   width:30px;height:30px;border-radius:10px;background:var(--grad);
   display:flex;align-items:center;justify-content:center;
-  color:#04170f;font-weight:800;font-size:15px;flex:0 0 auto;
+  color:#04170f;font-weight:800;font-size:15px;flex:0 0 auto;font-family:var(--mono);
 }
-.brand{font-weight:800;font-size:16.5px;letter-spacing:.2px;line-height:1.15}
-.brand small{display:block;font-weight:500;font-size:10.5px;color:var(--mut);letter-spacing:0}
+.brand{font-weight:800;font-size:16.5px;letter-spacing:.4px;line-height:1.15;font-family:var(--mono)}
+.brand small{display:block;font-weight:500;font-size:10.5px;color:var(--mut);letter-spacing:0;font-family:inherit}
 .statusline{display:flex;align-items:center;gap:5px;margin-inline-start:2px}
 .dot{width:6px;height:6px;border-radius:50%;background:var(--acc);flex:0 0 auto}
-.status{font-size:11.5px;color:var(--mut)}
+.status{font-size:11.5px;color:var(--mut);font-family:var(--mono)}
 .spacer{flex:1}
 .iconbtn{
   width:34px;height:34px;border-radius:11px;border:1px solid var(--line2);background:var(--card);
@@ -86,8 +87,8 @@ main{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:14px 12px
 }
 .b pre code{background:none;padding:0}
 .tool{
-  margin:0 0 12px;border:1px solid var(--line2);border-radius:14px;background:#0c141f;
-  padding:9px 11px;font-size:12.5px;color:var(--mut);max-width:82%;
+  margin:0 0 12px;border:1px solid var(--line2);border-radius:14px;background:#08110c;
+  padding:9px 11px;font-size:12.5px;color:var(--mut);max-width:82%;font-family:var(--mono);
 }
 .tool .th{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--ink);font-size:13px}
 .tool .th .ic{width:20px;height:20px;border-radius:7px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--acc)}
@@ -115,6 +116,34 @@ main{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:14px 12px
   font-size:23px;font-weight:800;margin:0 0 6px;letter-spacing:.2px;
   background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
 }
+.prompt{
+  font-family:var(--mono);font-size:12px;color:var(--acc);opacity:.85;
+  direction:ltr;text-align:center;margin:0 0 10px;letter-spacing:.3px;
+}
+/* first-run sign-in screen */
+.gate{
+  position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+  background:var(--bg);padding:24px;overflow-y:auto;
+}
+.gate[hidden]{display:none}
+.gatebox{width:100%;max-width:360px;text-align:center}
+.glogo{
+  width:58px;height:58px;border-radius:17px;background:var(--grad);color:#04170f;
+  font:800 26px var(--mono);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;
+}
+.gatebox h1{font:800 26px var(--mono);letter-spacing:1px;margin:0 0 4px;color:var(--ink)}
+.gsub{font-size:13.5px;color:var(--mut);margin:0 0 22px;line-height:1.65}
+.gbtn{
+  width:100%;display:flex;align-items:center;justify-content:center;gap:9px;
+  background:var(--grad);color:#04170f;border:0;border-radius:13px;padding:13px 16px;
+  font:700 14.5px inherit;font-family:inherit;cursor:pointer;
+}
+.gbtn:active{opacity:.85}
+.glink{
+  background:none;border:0;color:var(--mut);font:inherit;font-size:12.5px;
+  margin-top:14px;text-decoration:underline;cursor:pointer;padding:6px;
+}
+.gnote{font-size:11px;color:var(--mut);opacity:.8;margin:14px 0 0;line-height:1.6}
 .empty p{margin:0 0 4px}
 .chips{display:flex;flex-direction:column;gap:8px;margin-top:18px;text-align:start}
 .chip{
@@ -191,6 +220,19 @@ textarea{
 </style>
 </head>
 <body>
+<div class="gate" id="gate" hidden>
+  <div class="gatebox">
+    <div class="glogo">F</div>
+    <h1>FARES AI</h1>
+    <p class="gsub">سجّل دخولك بحساب جوجل عشان محادثاتك تتخزن وتفتحها من أي جهاز.</p>
+    <button class="gbtn" id="gbtn">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+      ادخل بجوجل
+    </button>
+    <div><button class="glink" id="gskip">كمّل من غير حساب</button></div>
+    <p class="gnote">من غير حساب الشات والبحث شغالين، بس المحادثات بتفضل على الجهاز ده بس.</p>
+  </div>
+</div>
 <header>
   <div class="row1">
     <div class="logo">F</div>
@@ -211,6 +253,7 @@ textarea{
 
 <main id="main">
   <div class="empty" id="empty">
+    <p class="prompt">fares@ai:~$</p>
     <h2 class="big">إيه اللي محتاجه؟</h2>
     <p>اسأل بالعربي، أو اطلب كود، أو خلّيني أشرحلك حاجة.</p>
     <div class="chips">
@@ -289,6 +332,55 @@ function persist() {
   try { localStorage.setItem(STORE, JSON.stringify({ current: store.current, chats: store.chats.slice(0, 40) })); } catch (e) {}
 }
 
+// ---- server copy of the history, keyed to the signed-in Google account
+var SYNCING = false, pushTimer = null;
+
+async function pullChats() {
+  if (!SESS || !ME || !ME.signed_in || SYNCING) return;
+  SYNCING = true;
+  try {
+    var r = await fetch(API + '/chats', { headers: authHeaders() });
+    var j = null; try { j = await r.json(); } catch (e) {}
+    if (!j || !j.chats) return;
+    var changed = false;
+    var list = j.chats.slice(0, 20);
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      var local = findChat(e.id);
+      if (local && (local.updated || 0) >= (e.updated || 0)) continue;
+      var r2 = await fetch(API + '/chats/get?id=' + encodeURIComponent(e.id), { headers: authHeaders() });
+      var j2 = null; try { j2 = await r2.json(); } catch (e2) {}
+      if (!j2 || !j2.chat) continue;
+      var c = { id: j2.chat.id, title: j2.chat.title || 'محادثة', msgs: j2.chat.msgs || [], updated: j2.chat.updated || e.updated || Date.now() };
+      if (local) store.chats[store.chats.indexOf(local)] = c;
+      else store.chats.push(c);
+      changed = true;
+    }
+    if (changed) {
+      store.chats.sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+      if (!findChat(store.current)) store.current = store.chats[0] && store.chats[0].id;
+      persist(); paint(); renderList();
+    }
+  } catch (e) {} finally { SYNCING = false; }
+}
+
+function pushChat(c) {
+  if (!SESS || !ME || !ME.signed_in || !c || !c.msgs || !c.msgs.length) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(function () {
+    fetch(API + '/chats', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ id: c.id, title: c.title, msgs: c.msgs.slice(-120), updated: c.updated }),
+    }).catch(function () {});
+  }, 900);
+}
+
+function dropChat(id) {
+  if (!SESS || !ME || !ME.signed_in) return;
+  fetch(API + '/chats?id=' + encodeURIComponent(id), { method: 'DELETE', headers: authHeaders() }).catch(function () {});
+}
+
 function findChat(id) {
   for (var i = 0; i < store.chats.length; i++) if (store.chats[i].id === id) return store.chats[i];
   return null;
@@ -340,6 +432,7 @@ function syncCurrent() {
     c.title = first.slice(0, 46) || 'محادثة';
   }
   persist();
+  pushChat(c);
 }
 
 function when(ts) {
@@ -378,7 +471,7 @@ function renderList() {
       ev.stopPropagation();
       store.chats = store.chats.filter(function (x) { return x.id !== c.id; });
       if (store.current === c.id) { if (store.chats.length) openChat(store.chats[0].id, false); else newChat(false); }
-      persist(); paint(); renderList();
+      persist(); paint(); renderList(); dropChat(c.id);
     });
     row.appendChild(t); row.appendChild(del);
     row.addEventListener('click', function () {
@@ -522,7 +615,24 @@ async function loadMe() {
     location.href = API + '/auth/google/start?origin=' + encodeURIComponent(location.origin);
   };
   paintSign();
-  loadMe();
+  var gateEl = document.getElementById('gate');
+  var gateBtn = document.getElementById('gbtn');
+  var gateSkip = document.getElementById('gskip');
+  if (gateBtn) gateBtn.onclick = goSignIn;
+  if (gateSkip) gateSkip.onclick = function () {
+    try { localStorage.setItem('fares_gate_skip', '1'); } catch (e) {}
+    if (gateEl) gateEl.hidden = true;
+  };
+  loadMe().then(function () {
+    if (ME && ME.signed_in) {
+      if (gateEl) gateEl.hidden = true;
+      pullChats();
+      return;
+    }
+    var skipped = '';
+    try { skipped = localStorage.getItem('fares_gate_skip') || ''; } catch (e) {}
+    if (gateEl && !skipped) gateEl.hidden = false;
+  });
 })();
 
 var toolCards = 0;
