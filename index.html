@@ -184,6 +184,7 @@ textarea{
 .chipfile{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 8px;font-size:11.5px;color:var(--ink)}
 .chipfile b{font-weight:600}
 .chipfile span.x{cursor:pointer;color:var(--mut)}
+.runbtn{margin-top:8px;display:inline-block}
 </style>
 </head>
 <body>
@@ -386,6 +387,13 @@ function openDrawer() { renderList(); drawer.classList.add('on'); scrim.classLis
 function closeDrawer() { drawer.classList.remove('on'); scrim.classList.remove('on'); }
 
 var holdUntil = 0, holdTimer = null, pendingStatus = null;
+function cleanAcc(t) {
+  return String(t)
+    .replace(/\{\s*"tool"\s*:[\s\S]*?\}\s*/g, '')
+    .replace(/\{\s*"tool"\s*:[\s\S]*$/g, '')
+    .trim();
+}
+
 function setStatus(t, ok) {
   if (Date.now() < holdUntil && t !== SWITCH_TEXT) {
     pendingStatus = { t: t, ok: ok };
@@ -555,6 +563,7 @@ async function send(text, opts) {
 
   var acc = '';
   var gotFirst = false;
+  var usedTool = false;
   var failed = false;
   var streamErr = null;
   var ctl = new AbortController();
@@ -617,14 +626,14 @@ async function send(text, opts) {
         try { obj = JSON.parse(payload); } catch (e) { continue; }
         if (obj && obj.switch) { setSwitchStatus(); continue; }
         if (obj && obj.needPass) { lastRetry = lastUserText; askPass(); continue; }
-        if (obj && obj.tool) { showTool(obj.tool); armStall(); continue; }
+        if (obj && obj.tool) { usedTool = true; showTool(obj.tool); armStall(); continue; }
         if (obj && obj.error) { streamErr = obj.error; continue; }
         var delta = obj && obj.choices && obj.choices[0] && obj.choices[0].delta;
         if (delta && typeof delta.content === 'string' && delta.content) {
           if (!gotFirst) { gotFirst = true; setStatus(used === 'mine' ? 'موديلي بيرد…' : 'بيرد…'); }
           armStall();
           acc += delta.content;
-          bubble.innerHTML = render(acc);
+          bubble.innerHTML = render(cleanAcc(acc));
           bubble.appendChild(cursor);
           scroll();
         }
@@ -638,8 +647,20 @@ async function send(text, opts) {
         ? 'الموديل مش راضي يقوم دلوقتي. جرّب تاني بعد شوية، أو حوّل على السريع.'
         : 'مفيش رد رجع من السيرفر. جرّب تاني.';
     } else {
-      attachDownloads(bubble, acc);
-      msgs.push({ role: 'assistant', content: acc });
+      var shown = cleanAcc(acc);
+      if (shown !== acc) bubble.innerHTML = render(shown);
+      attachDownloads(bubble, shown);
+      if (!usedTool && /```/.test(shown)) {
+        var runBtn = document.createElement('button');
+        runBtn.className = 'eb runbtn';
+        runBtn.textContent = 'نفّذها في البيئة';
+        runBtn.onclick = function () {
+          runBtn.disabled = true;
+          send('نفّذ الكود اللي فوق في البيئة، وشغّله، وبعدها ابعتلي الملف');
+        };
+        bubble.appendChild(runBtn);
+      }
+      msgs.push({ role: 'assistant', content: shown });
       syncCurrent();
       setStatus('جاهز');
     }
