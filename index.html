@@ -166,6 +166,24 @@ textarea{
   font-size:14px;padding:11px;cursor:pointer;
 }
 .dempty{color:var(--mut);font-size:13px;text-align:center;padding:26px 12px}
+
+#envPanel{position:fixed;left:10px;right:10px;bottom:64px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;display:none;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+#envPanel.on{display:block}
+#envPanel .eh{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin-bottom:8px}
+#envPanel #envTag{margin-inline-start:auto;font-size:11px;color:var(--mut);font-weight:500}
+#envPanel .ex{background:none;border:0;color:var(--mut);font-size:18px;line-height:1;cursor:pointer;padding:0 2px}
+#envPanel .er{display:flex;gap:6px;margin-bottom:6px}
+#envPanel input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:8px 10px;font-size:13px;font-family:inherit}
+#envPanel .eb{background:var(--grad);color:#04170f;border:0;border-radius:10px;padding:8px 12px;font-weight:700;font-size:12.5px;cursor:pointer;white-space:nowrap}
+#envPanel .eb:disabled{opacity:.5}
+#envPanel pre{margin:6px 0;background:#080d0c;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:11.5px;max-height:190px;overflow:auto;white-space:pre-wrap;color:#cfe3dd}
+#envPanel pre.bad{color:#ffb3c0}
+
+#attachBar{display:none;gap:6px;flex-wrap:wrap;padding:6px 10px 0}
+#attachBar.on{display:flex}
+.chipfile{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 8px;font-size:11.5px;color:var(--ink)}
+.chipfile b{font-weight:600}
+.chipfile span.x{cursor:pointer;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -433,7 +451,32 @@ function addBubble(role, text, cls, quiet) {
 
 var toolCards = 0;
 function showTool(t) {
-  var name = t.name === 'python' ? 'بايثون' : t.name === 'url' ? 'قراءة لينك' : t.name;
+  var name = t.name === 'python' ? 'بايثون' : t.name === 'url' ? 'قراءة لينك' : t.name === 'run' ? 'أمر في البيئة' : t.name;
+  if (t.state === 'needs_approval') {
+    var c = document.createElement('div');
+    c.className = 'tool';
+    var h0 = document.createElement('div');
+    h0.className = 'th';
+    h0.innerHTML = '<span class="ic">sh</span>أمر محتاج موافقتك<span class="st">مستني</span>';
+    c.appendChild(h0);
+    var p0 = document.createElement('pre');
+    p0.textContent = t.cmd || '';
+    c.appendChild(p0);
+    var b0 = document.createElement('button');
+    b0.className = 'eb';
+    b0.textContent = 'شغّل الأمر';
+    var o0 = document.createElement('pre');
+    o0.style.display = 'none';
+    b0.onclick = function () {
+      b0.disabled = true;
+      envRun(t.cmd, o0).then(function (r) { b0.textContent = r === 'ok' ? 'اتنفذ' : 'ما اتنفذش'; });
+    };
+    c.appendChild(b0);
+    c.appendChild(o0);
+    mainEl.appendChild(c);
+    scroll();
+    return;
+  }
   var ic = t.name === 'python' ? 'py' : 'http';
   var card;
   if (t.state === 'run') {
@@ -500,12 +543,19 @@ function attachDownloads(bubble, text) {
 
 async function send(text) {
   text = (text || '').trim();
-  if (!text || busy) return;
+  if (pendingFiles.length) {
+    var extra = pendingFiles.map(function (f) { return '[ملف: ' + f.name + ']\n' + f.text; }).join('\n\n');
+    text = (extra + '\n\n' + text).trim();
+  }
+  if ((!text && !pendingImages.length) || busy) return;
+  var sentImages = pendingImages.slice();
+  pendingImages = []; pendingFiles = [];
+  renderAttach();
   var used = model;
   busy = true;
   sendBtn.disabled = true;
   emptyEl.style.display = 'none';
-  addBubble('user', text);
+  addBubble('user', text || (sentImages.length ? 'صورة' : ''));
   msgs.push({ role: 'user', content: text });
   syncCurrent();
   qEl.value = ''; autoGrow();
@@ -538,7 +588,7 @@ async function send(text) {
     var res = await fetch(API + (used === 'mine' ? '/chat/mine' : '/chat') + (used === 'mine' ? '' : DBG), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: msgs.slice(-12) }),
+      body: JSON.stringify({ messages: msgs.slice(-12), images: sentImages }),
       signal: ctl.signal
     });
 
@@ -660,7 +710,165 @@ Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (c) {
   c.addEventListener('click', function () { qEl.value = c.textContent.replace(/^[^ ]+ /, ''); autoGrow(); qEl.focus(); });
 });
 
+// ---------------- sandbox (Daytona) panel
+var envPass = localStorage.getItem('fares_env_pass') || '';
+var envPanel = document.createElement('div');
+envPanel.id = 'envPanel';
+envPanel.innerHTML =
+  '<div class="eh"><span>بيئة التنفيذ (لينكس)</span><span id="envTag">مقفولة</span><button id="envClose" class="ex">×</button></div>' +
+  '<div id="envGate"><div class="er"><input id="envPass" type="password" placeholder="كود البيئة" autocomplete="off"><button id="envSave" class="eb">افتح</button></div></div>' +
+  '<div id="envBody" style="display:none">' +
+    '<div class="er"><input id="envCmd" placeholder="مثال: ls -la"><button id="envGo" class="eb">شغّل</button></div>' +
+    '<pre id="envOut" style="display:none"></pre>' +
+    '<div class="er"><input id="envPath" placeholder="مسار ملف للتنزيل"><button id="envDl" class="eb">نزّل</button></div>' +
+  '</div>';
+document.body.appendChild(envPanel);
+
+var envBtn = document.createElement('button');
+envBtn.className = 'iconbtn';
+envBtn.id = 'envBtn';
+envBtn.textContent = 'بيئة';
+envBtn.title = 'بيئة التنفيذ';
+envBtn.style.width = 'auto';
+envBtn.style.padding = '0 10px';
+envBtn.style.fontSize = '12px';
+var swRow = document.querySelector('.switch');
+if (swRow) swRow.appendChild(envBtn);
+
+function envShow(on) { envPanel.classList.toggle('on', !!on); }
+function envUnlock() {
+  document.getElementById('envGate').style.display = envPass ? 'none' : '';
+  document.getElementById('envBody').style.display = envPass ? '' : 'none';
+  document.getElementById('envTag').textContent = envPass ? 'مفتوحة' : 'مقفولة';
+}
+function envClean(t) { return String(t).replace(/\u001b\[[0-9;]*m/g, ''); }
+function envPrint(text, bad, target) {
+  text = envClean(text);
+  if (target) { target.style.display = ''; target.className = bad ? 'bad' : ''; target.textContent = text; return; }
+  var o = document.getElementById('envOut');
+  o.style.display = ''; o.className = bad ? 'bad' : ''; o.textContent = text;
+}
+async function envRun(cmd, target) {
+  cmd = String(cmd || '').trim();
+  if (!cmd) return 'empty';
+  if (!envPass) { envShow(true); envUnlock(); return 'locked'; }
+  envPrint('بشغّل: ' + cmd + '\n…', false, target);
+  try {
+    var r = await fetch(API + '/env/exec', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pass: envPass, cmd: cmd }) });
+    if (r.status === 401) { localStorage.removeItem('fares_env_pass'); envPass = ''; envUnlock(); envPrint('الكود غلط، اكتبه تاني.', true, target); return 'locked'; }
+    var j = null; try { j = await r.json(); } catch (e) {}
+    if (!r.ok || !j || j.error) { envPrint('فشل: ' + ((j && (j.detail || j.error)) || ('HTTP ' + r.status)), true, target); return 'error'; }
+    envPrint('$ ' + cmd + '\n' + (j.output || '(مفيش ناتج)') + '\n[exit ' + (j.exitCode === null || j.exitCode === undefined ? '?' : j.exitCode) + ']', false, target);
+    return 'ok';
+  } catch (e) { envPrint('مش قادر أوصل للبيئة: ' + (e && e.message ? e.message : e), true, target); return 'error'; }
+}
+function envDownload(path) {
+  if (!path || !envPass) { envShow(true); envUnlock(); return; }
+  var a = document.createElement('a');
+  a.href = API + '/env/file?pass=' + encodeURIComponent(envPass) + '&path=' + encodeURIComponent(path);
+  a.download = path.split('/').pop() || 'file';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+envBtn.addEventListener('click', function () { envShow(!envPanel.classList.contains('on')); envUnlock(); });
+document.getElementById('envClose').addEventListener('click', function () { envShow(false); });
+document.getElementById('envSave').addEventListener('click', function () {
+  var v = document.getElementById('envPass').value.trim();
+  if (!v) return;
+  envPass = v; localStorage.setItem('fares_env_pass', v); envUnlock(); envRun('ls -la');
+});
+document.getElementById('envGo').addEventListener('click', function () {
+  var el = document.getElementById('envCmd'); var c = el.value; el.value = ''; envRun(c);
+});
+document.getElementById('envCmd').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { e.preventDefault(); var c = this.value; this.value = ''; envRun(c); }
+});
+document.getElementById('envDl').addEventListener('click', function () {
+  var p = document.getElementById('envPath').value.trim(); if (p) envDownload(p);
+});
+
 setModel('fast');
+
+// ---------------- attachments (images + text files)
+var pendingImages = [];
+var pendingFiles = [];
+var MAX_IMG_BYTES = 8 * 1024 * 1024;
+var MAX_TEXT_CHARS = 20000;
+
+var attachBar = document.createElement('div');
+attachBar.id = 'attachBar';
+var composer = document.querySelector('.composer') || document.querySelector('footer') || document.body;
+composer.insertBefore(attachBar, composer.firstChild);
+
+var fileInput = document.createElement('input');
+fileInput.type = 'file';
+fileInput.accept = 'image/*,.txt,.md,.csv,.json,.js,.py,.html,.css,.log,.ts,.yml,.yaml';
+fileInput.style.display = 'none';
+document.body.appendChild(fileInput);
+
+var attachBtn = document.createElement('button');
+attachBtn.className = 'iconbtn';
+attachBtn.id = 'attachBtn';
+attachBtn.title = 'أرفق صورة أو ملف';
+attachBtn.textContent = '+';
+attachBtn.style.fontSize = '18px';
+sendBtn.parentNode.insertBefore(attachBtn, sendBtn);
+
+function renderAttach() {
+  attachBar.innerHTML = '';
+  pendingImages.forEach(function (im, i) {
+    var c = document.createElement('span'); c.className = 'chipfile';
+    var b = document.createElement('b'); b.textContent = 'صورة';
+    var x = document.createElement('span'); x.className = 'x'; x.textContent = '×';
+    x.onclick = function () { pendingImages.splice(i, 1); renderAttach(); };
+    c.appendChild(b); c.appendChild(x); attachBar.appendChild(c);
+  });
+  pendingFiles.forEach(function (f, i) {
+    var c = document.createElement('span'); c.className = 'chipfile';
+    var b = document.createElement('b'); b.textContent = f.name.slice(0, 18);
+    var x = document.createElement('span'); x.className = 'x'; x.textContent = '×';
+    x.onclick = function () { pendingFiles.splice(i, 1); renderAttach(); };
+    c.appendChild(b); c.appendChild(x); attachBar.appendChild(c);
+  });
+  attachBar.classList.toggle('on', pendingImages.length + pendingFiles.length > 0);
+}
+
+function shrinkImage(file) {
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var max = 900;
+      var sc = Math.min(1, max / Math.max(img.width, img.height));
+      var cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      resolve(cv.toDataURL('image/jpeg', 0.72));
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('bad_image')); };
+    img.src = url;
+  });
+}
+
+fileInput.addEventListener('change', async function () {
+  var f = fileInput.files && fileInput.files[0];
+  fileInput.value = '';
+  if (!f) return;
+  if (f.size > MAX_IMG_BYTES) { alert('الملف كبير أوي (أقصى 8 ميجا).'); return; }
+  if (/^image\//.test(f.type)) {
+    try { pendingImages.push(await shrinkImage(f)); renderAttach(); }
+    catch (e) { alert('مش عارف أقرا الصورة دي.'); }
+    return;
+  }
+  var okText = /^(text\/|application\/(json|javascript))/.test(f.type) || /\.(txt|md|csv|json|js|py|html|css|log|ts|yml|yaml)$/i.test(f.name);
+  if (!okText) { alert('النوع ده مش مدعوم دلوقتي. ارفق صورة أو ملف نصي.'); return; }
+  var txt = await f.text();
+  if (txt.length > MAX_TEXT_CHARS) { alert('الملف النصي كبير أوي (أقصى 20000 حرف).'); return; }
+  pendingFiles.push({ name: f.name, text: txt });
+  renderAttach();
+});
+attachBtn.addEventListener('click', function () { fileInput.click(); });
+
 loadStore();
 renderList();
 </script>
