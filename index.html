@@ -520,6 +520,13 @@ async function send(text) {
   var gotFirst = false;
   var failed = false;
   var streamErr = null;
+  var ctl = new AbortController();
+  var stall = null;
+  function armStall() {
+    clearTimeout(stall);
+    stall = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 35000);
+  }
+  armStall();
   var warmTimer = setTimeout(function () {
     if (!gotFirst) setStatus(used === 'mine' ? 'الموديل بيسخّن، خد 15 ثانية…' : 'لسه بيجهّز…');
   }, 3000);
@@ -531,7 +538,8 @@ async function send(text) {
     var res = await fetch(API + (used === 'mine' ? '/chat/mine' : '/chat') + (used === 'mine' ? '' : DBG), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: msgs.slice(-12) })
+      body: JSON.stringify({ messages: msgs.slice(-12) }),
+      signal: ctl.signal
     });
 
     if (!res.ok) {
@@ -576,6 +584,7 @@ async function send(text) {
         var delta = obj && obj.choices && obj.choices[0] && obj.choices[0].delta;
         if (delta && typeof delta.content === 'string' && delta.content) {
           if (!gotFirst) { gotFirst = true; setStatus(used === 'mine' ? 'موديلي بيرد…' : 'بيرد…'); }
+          armStall();
           acc += delta.content;
           bubble.innerHTML = render(acc);
           bubble.appendChild(cursor);
@@ -599,6 +608,13 @@ async function send(text) {
   } catch (err) {
     failed = true;
     bubble.parentNode.className = 'msg bot err';
+    if (err && err.name === 'AbortError') {
+      bubble.textContent = acc.trim()
+        ? acc
+        : 'السيرفر اتأخر في الرد. جرّب تاني.';
+      setStatus('مفيش رد، جرّب تاني', false);
+      return;
+    }
     bubble.textContent = used === 'mine'
       ? 'الموديل بيسخّن، خد 15 ثانية. جرّب تاني، أو حوّل على السريع.'
       : 'مش قادر أوصل للسيرفر دلوقتي (' + (err && err.message ? err.message : 'خطأ') + '). اتأكد من النت وجرّب تاني.';
@@ -606,6 +622,7 @@ async function send(text) {
   } finally {
     clearTimeout(warmTimer);
     clearTimeout(warmTimer2);
+    clearTimeout(stall);
     if (cursor.parentNode) cursor.parentNode.removeChild(cursor);
     busy = false;
     sendBtn.disabled = false;
