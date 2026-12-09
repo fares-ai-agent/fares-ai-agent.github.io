@@ -104,6 +104,13 @@ main{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:14px 12px
   padding:10px 12px;overflow-x:auto;margin:8px 0;font-size:12.5px;line-height:1.6;
 }
 .b pre code{background:none;padding:0}
+.codeblk{margin:9px 0;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:#060a10}
+.codeblk .cbh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 9px;background:#0a1512;border-bottom:1px solid var(--line2);font-family:var(--mono);font-size:10.5px;color:var(--mut)}
+.codeblk .cbh .lang{letter-spacing:.08em;text-transform:uppercase;color:var(--acc);opacity:.85}
+.codeblk .cbh .cp{background:transparent;border:1px solid var(--line2);color:var(--mut);font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:999px;cursor:pointer;transition:color .12s,border-color .12s}
+.codeblk .cbh .cp:active{color:var(--acc);border-color:var(--acc)}
+.codeblk pre{margin:0;border:0;border-radius:0;background:transparent}
+.msg.bot .b{border-inline-start:2px solid rgba(0,255,153,.18)}
 .tool{
   margin:0 0 12px;border:1px solid var(--line2);border-radius:14px;background:#08110c;
   padding:9px 11px;font-size:12.5px;color:var(--mut);max-width:82%;font-family:var(--mono);
@@ -314,6 +321,23 @@ textarea{
 var API = /workers\.dev$/.test(location.hostname) ? "" : "https://fares-ai-api.gs79ff9202a1.workers.dev";
 
 var mainEl = document.getElementById('main');
+document.addEventListener('click', function (e) {
+  var btn = e.target && e.target.closest ? e.target.closest('.cp') : null;
+  if (!btn) return;
+  var blk = btn.closest('.codeblk');
+  var cd = blk && blk.querySelector('code');
+  if (!cd) return;
+  var txt = cd.textContent || '';
+  var done = function () { btn.textContent = 'اتنسخ'; setTimeout(function () { btn.textContent = 'نسخ'; }, 1400); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done, function () {});
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (err) {}
+    ta.remove();
+  }
+});
 var emptyEl = document.getElementById('empty');
 var qEl = document.getElementById('q');
 var sendBtn = document.getElementById('send');
@@ -596,7 +620,10 @@ function render(text) {
     if (p.slice(0, 3) === '```') {
       var m = p.match(/^```([a-zA-Z0-9+#-]*)\n?([\s\S]*?)```$/);
       var code = m ? m[2] : p.slice(3);
-      return '<pre><code>' + esc(code.replace(/\n$/, '')) + '</code></pre>';
+      var lg = (m && m[1]) ? m[1] : 'code';
+      if (lg === 'sh') lg = 'bash';
+      if (lg === 'py') lg = 'python';
+      return '<div class="codeblk"><div class="cbh"><span class="lang">' + esc(lg) + '</span><button class="cp" type="button">نسخ</button></div><pre><code>' + esc(code.replace(/\n$/, '')) + '</code></pre></div>';
     }
     var t = esc(p);
     t = t.replace(/^#{1,6}\s*(.+)$/gm, '<strong>$1</strong>');
