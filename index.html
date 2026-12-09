@@ -44,11 +44,11 @@ body::after{
 @keyframes pop{from{opacity:.35;transform:translateY(3px)}to{opacity:1;transform:none}}
 /* boot line: shows once, slides away */
 .boot{
-  position:fixed;top:0;left:0;right:0;z-index:70;font:11px/1 var(--mono);letter-spacing:.4px;
+  position:relative;z-index:3;overflow:hidden;max-height:30px;font:11px/1 var(--mono);letter-spacing:.4px;
   color:var(--acc);background:rgba(0,255,156,.07);border-bottom:1px solid rgba(0,255,156,.18);
-  padding:7px 10px;text-align:left;direction:ltr;animation:bootOut 2.4s ease-in forwards;
+  padding:8px 10px;text-align:left;direction:ltr;animation:bootOut 2.6s ease-in forwards;
 }
-@keyframes bootOut{0%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-100%)}}
+@keyframes bootOut{0%,65%{opacity:1;max-height:30px}100%{opacity:0;max-height:0;padding:0;border:0}}
 
 header{
   flex:0 0 auto;padding:10px 12px 8px;
