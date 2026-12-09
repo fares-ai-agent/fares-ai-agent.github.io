@@ -824,6 +824,30 @@ function envDownload(path) {
   document.body.appendChild(a); a.click(); a.remove();
 }
 
+function goSignIn() { location.href = API + '/auth/google/start?origin=' + encodeURIComponent(location.origin); }
+
+function envFail(out, j, r) {
+  var code = (j && j.error) || '';
+  out.className = 'bad';
+  if (code === 'signin_required' || code === 'not_allowed') {
+    out.textContent = code === 'not_allowed'
+      ? 'البيئة دي لصاحب الحساب بس. الشات والبحث شغالين عادي.'
+      : 'البيئة محتاجة إنك تسجّل دخولك بجوجل الأول.';
+    if (code === 'signin_required') {
+      var b = document.createElement('button');
+      b.className = 'eb';
+      b.style.marginTop = '8px';
+      b.textContent = 'سجّل دخولك بجوجل';
+      b.onclick = goSignIn;
+      out.appendChild(document.createElement('br'));
+      out.appendChild(b);
+    }
+    return;
+  }
+  if (code === 'locked') { out.textContent = 'كود الدخول غلط. جرّب تاني.'; return; }
+  out.textContent = 'فشل: ' + ((j && (j.detail || j.error)) || ('HTTP ' + r.status));
+}
+
 function showConfirm(c) {
   var card = document.createElement('div');
   card.className = 'tool';
@@ -846,7 +870,7 @@ function showConfirm(c) {
     try {
       var r = await fetch(API + '/env/exec', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ pass: envPass, cmd: c.cmd }) });
       var j = null; try { j = await r.json(); } catch (e) {}
-      if (!r.ok || !j || j.error) { out.className = 'bad'; out.textContent = 'فشل: ' + ((j && (j.detail || j.error)) || ('HTTP ' + r.status)); return; }
+      if (!r.ok || !j || j.error) { envFail(out, j, r); return; }
       out.textContent = '$ ' + c.cmd + '\n' + (j.output || '(مفيش ناتج)') + '\n[exit ' + j.exitCode + ']';
       b.textContent = 'اتنفذ';
     } catch (e) { out.className = 'bad'; out.textContent = 'مش قادر أوصل للبيئة.'; }
@@ -886,6 +910,18 @@ function askPass() {
   };
   row.appendChild(inp); row.appendChild(b);
   card.appendChild(row);
+  if (!ME || !ME.signed_in) {
+    var hint = document.createElement('div');
+    hint.style.cssText = 'font-size:12px;opacity:.72;margin-top:10px';
+    hint.textContent = 'البيئة محتاجة إنك تسجّل دخولك بحسابك بجوجل كمان.';
+    var sb = document.createElement('button');
+    sb.className = 'eb';
+    sb.style.marginTop = '8px';
+    sb.textContent = 'سجّل دخولك بجوجل';
+    sb.onclick = goSignIn;
+    card.appendChild(hint);
+    card.appendChild(sb);
+  }
   mainEl.appendChild(card);
   scroll();
   setTimeout(function () { inp.focus(); }, 100);
