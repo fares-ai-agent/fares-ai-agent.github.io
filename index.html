@@ -298,9 +298,14 @@ textarea{
 
 /* ad zones (Free only) */
 .adzone{display:none;justify-content:center;align-items:center;margin:12px auto;max-width:340px;min-height:250px;overflow:hidden;border-radius:12px}
-.adzone.on{display:flex}
+.adzone.on{display:flex;background:#070c0a;border:1px solid rgba(255,255,255,.07)}
 .adzone iframe{border:0;border-radius:12px;background:transparent}
 .adfeed{margin:10px auto}
+/* dark, thin scrollbars so the page never shows a bright OS bar on the dark theme */
+*{scrollbar-width:thin;scrollbar-color:rgba(0,255,153,.22) transparent}
+main::-webkit-scrollbar,.sbody::-webkit-scrollbar{width:6px;height:6px}
+main::-webkit-scrollbar-thumb,.sbody::-webkit-scrollbar-thumb{background:rgba(0,255,153,.22);border-radius:99px}
+main::-webkit-scrollbar-track,.sbody::-webkit-scrollbar-track{background:transparent}
 </style>
 </head>
 <body>
