@@ -698,8 +698,8 @@ function setStatus(t, ok) {
     }, Math.max(0, holdUntil - Date.now()));
     return;
   }
-  statEl.textContent = t;
-  dotEl.style.background = ok === false ? 'var(--bad)' : 'var(--acc)';
+  if (statEl) statEl.textContent = t;
+  if (dotEl) dotEl.style.background = ok === false ? 'var(--bad)' : 'var(--acc)';
 }
 function setSwitchStatus() {
   holdUntil = Date.now() + 2800;
