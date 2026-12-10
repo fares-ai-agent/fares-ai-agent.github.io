@@ -1282,7 +1282,8 @@ async function loadPlan() {
     if (ar) ar.hidden = !(j && j.is_admin);
     if (j && j.expires_at && j.plan !== 'free') {
       var d = new Date(j.expires_at);
-      if (note) note.textContent = 'خطتك ' + planLabel(j.plan) + ' لحد ' + d.toLocaleDateString('ar-EG') + '، وبعدها بترجع Free.';
+      var nEl = document.getElementById('useNote');
+      if (nEl) nEl.textContent = 'خطتك ' + planLabel(j.plan) + ' لحد ' + d.toLocaleDateString('ar-EG') + '، وبعدها بترجع Free.';
     }
   } catch (e) {}
 }
