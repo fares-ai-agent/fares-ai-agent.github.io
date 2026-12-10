@@ -1,5 +1,5 @@
 /* FARES AI service worker: offline shell only, never caches the API. */
-var CACHE = 'fares-ai-v1';
+var CACHE = 'fares-ai-v2';
 var SHELL = [
   '/', '/index.html', '/manifest.json',
   '/icons/icon-192.png', '/icons/icon-512.png',
@@ -29,8 +29,7 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;          // API calls and ads go straight to the network
-  if (url.pathname === '/ads.html') return;                 // never cache ad frames
+  if (url.origin !== self.location.origin) return;          // API calls go straight to the network
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then(function (r) {
