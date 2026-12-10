@@ -1398,19 +1398,12 @@ function cmsg(el, text, cls) {
   });
 })();
 
-// ---- ads: no banners anywhere; ads only play as the 30s wait unit --------
-// Master switch: one place to turn every ad off.
+// ---- ads: no network tag, no banners -------------------------------------
+// The only ad unit in the app is the 30-second card in front of an answer, and
+// it is our own promo card. Nothing from an ad network is loaded here: the
+// publisher terms of the network we tried forbid rewarding a view and need
+// written consent for their tag inside an iframe we build, so it is gone.
 var ADS_ENABLED = true;
-var AD_KEY = '4443d11117667b79c4c82026e8d8e424';
-var AD_SRC = 'https://bauval.org/22/4443d11117667b79c4c82026e8d8e424';
-var AD_SLOT = 0;
-function adFrame() {
-  var f = document.createElement('iframe');
-  f.width = '300'; f.height = '250'; f.scrolling = 'no'; f.frameBorder = '0';
-  f.title = 'ad';
-  f.src = 'ads.html?slot=' + (AD_SLOT++) + '&t=' + Date.now();
-  return f;
-}
 
 function openSettings() {
   var d = document.getElementById('setDrawer'), sc = document.getElementById('scrim');
@@ -1822,19 +1815,6 @@ function adGate() {
   try { localStorage.setItem('fa_n', String(n)); } catch (e) {}
   return n % 5 === 0; // one ad after every 5 messages, never more often
 }
-// The network does not always fill: show our own card instead of an empty box.
-function adFilled(f) {
-  try {
-    var d = f.contentDocument;
-    if (!d || !d.body) return false;
-    var kids = d.body.querySelectorAll('iframe,img,ins');
-    for (var i = 0; i < kids.length; i++) {
-      var e = kids[i];
-      if ((e.offsetWidth || 0) > 40 && (e.offsetHeight || 0) > 40) return true;
-    }
-    return false;
-  } catch (e) { return true; }
-}
 function houseAdHtml() {
   return '<div class="wadhouse"><div class="wh-logo">F</div><b>FARES AI</b>' +
     '<p>باقة Pro: 2000 رسالة في اليوم، من غير إعلانات خالص، وأولوية في الرد وقت الزحمة.</p>' +
@@ -1844,9 +1824,7 @@ function showWaitAd(onDone) {
   var ov = document.getElementById('waitAd');
   if (!ov) return;
   var slot = document.getElementById('waitAdSlot');
-  if (slot && !slot.firstChild) { try { slot.appendChild(adFrame()); } catch (e) {} }
-  var fr = slot && slot.querySelector('iframe');
-  if (fr) setTimeout(function () { if (slot && !adFilled(fr)) slot.innerHTML = houseAdHtml(); }, 4500);
+  if (slot) slot.innerHTML = houseAdHtml();
   var num = document.getElementById('waitAdNum'), num2 = document.getElementById('waitAdNum2'), bar = document.getElementById('waitAdBar');
   var left = AD_WAIT_SECONDS;
   ov.hidden = false; ov.classList.add('on');
