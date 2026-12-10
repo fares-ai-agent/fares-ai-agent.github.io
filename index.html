@@ -761,6 +761,7 @@ function addBubble(role, text, cls, quiet) {
   b.innerHTML = render(text || '');
   wrap.appendChild(av); wrap.appendChild(b);
   mainEl.appendChild(wrap);
+  if (typeof placeFeedAd === 'function') { try { placeFeedAd(); } catch (e) {} }
   if (!quiet) scroll();
   return b;
 }
@@ -1258,17 +1259,30 @@ function clearAds() {
   if (f) f.remove();
 }
 function placeFeedAd() {
-  var old = document.getElementById('adFeed');
-  if (old) old.remove();
   var main = document.getElementById('main');
-  if (!main || !PLAN_INFO || PLAN_INFO.plan !== 'free') return;
+  if (!main || !PLAN_INFO || PLAN_INFO.plan !== 'free' || !ADS_ENABLED) {
+    var gone = document.getElementById('adFeed');
+    if (gone) gone.remove();
+    return;
+  }
   var msgs = main.querySelectorAll('.msg');
-  if (msgs.length < 2) return;
+  if (msgs.length < 2) {
+    var g2 = document.getElementById('adFeed');
+    if (g2) g2.remove();
+    return;
+  }
+  var last = msgs[msgs.length - 1];
+  var old = document.getElementById('adFeed');
+  if (old) {
+    // keep the same frame (one ad request per conversation, not one per message)
+    if (old.nextElementSibling !== last) last.parentNode.insertBefore(old, last);
+    return;
+  }
   var z = document.createElement('div');
   z.className = 'adzone adfeed on';
   z.id = 'adFeed';
   z.appendChild(adFrame());
-  msgs[msgs.length - 1].parentNode.insertBefore(z, msgs[msgs.length - 1]);
+  last.parentNode.insertBefore(z, last);
 }
 function renderAds() {
   if (!ADS_ENABLED) { clearAds(); return; }
