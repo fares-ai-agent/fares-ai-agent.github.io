@@ -1746,13 +1746,27 @@ async function botSay(q) {
   if (tp && tp.parentNode) tp.parentNode.removeChild(tp);
   botAdd('bot', out);
 }
+var BOT_Q = [], BOT_BUSY = false;
 function botSend(text) {
   text = String(text || '').trim();
   if (!text) return;
   botAdd('me', text);
   var inp = document.getElementById('botQ');
   if (inp) inp.value = '';
-  botSay(text);
+  BOT_Q.push(text);
+  botPump();
+}
+async function botPump() {
+  if (BOT_BUSY) return;
+  BOT_BUSY = true;
+  var btn = document.getElementById('botSend');
+  if (btn) btn.disabled = true;
+  while (BOT_Q.length) {
+    var q = BOT_Q.shift();
+    try { await botSay(q); } catch (e) {}
+  }
+  BOT_BUSY = false;
+  if (btn) btn.disabled = false;
 }
 function openBot(planId) {
   var sh = document.getElementById('botSheet');
