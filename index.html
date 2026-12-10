@@ -1225,9 +1225,9 @@ async function loadPlan() {
 
 
 // ---- ads: display banner, Free plan only ---------------------------------
-// Master switch: the network served a gambling (casino bonus) creative, so ads are paused
-// until the owner decides. Flip to true to turn the Free-only slots back on.
-var ADS_ENABLED = false;
+// Master switch: owner chose to run ads with all Adsterra categories allowed (no gambling filter).
+// Flip to false to blank every Free-only slot again.
+var ADS_ENABLED = true;
 var AD_KEY = '4443d11117667b79c4c82026e8d8e424';
 var AD_SRC = 'https://bauval.org/22/4443d11117667b79c4c82026e8d8e424';
 var AD_SLOT = 0;
