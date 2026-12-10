@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.faresai.app",
+    "sha256_cert_fingerprints": ["83:20:84:A5:31:7B:22:79:11:7E:F1:2E:09:26:C8:77:80:5D:FE:E4:C4:62:B8:19:00:23:D7:CC:95:AC:43:A0"]
+  }
+}]
