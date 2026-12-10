@@ -333,6 +333,42 @@ textarea{
 main::-webkit-scrollbar,.sbody::-webkit-scrollbar{width:6px;height:6px}
 main::-webkit-scrollbar-thumb,.sbody::-webkit-scrollbar-thumb{background:rgba(0,255,153,.22);border-radius:99px}
 main::-webkit-scrollbar-track,.sbody::-webkit-scrollbar-track{background:transparent}
+
+/* ---- subscription bot sheet ---------------------------------------------- */
+.sheet{position:fixed;left:0;right:0;bottom:0;height:86vh;z-index:70;display:flex;flex-direction:column;
+  background:var(--bg2);border-top:1px solid var(--line2);border-radius:20px 20px 0 0;
+  box-shadow:0 -22px 50px rgba(0,0,0,.6);transform:translateY(103%);transition:transform .22s ease}
+.sheet.on{transform:translateY(0)}
+.botav{width:28px;height:28px;border-radius:9px;background:var(--grad);color:#04170f;font-weight:800;
+  display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 12px rgba(0,255,156,.35)}
+.boton{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:var(--acc);
+  border:1px solid rgba(0,255,156,.3);border-radius:999px;padding:2px 7px}
+.botmsgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
+.bm{max-width:87%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.bm.bot{background:var(--card2);border:1px solid var(--line2);align-self:flex-start;border-start-start-radius:5px}
+.bm.me{background:var(--grad);color:#04170f;align-self:flex-end;border-start-end-radius:5px;font-weight:600}
+.bm.typing{display:flex;gap:4px;align-items:center;padding:12px}
+.bm.typing span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);opacity:.4;animation:tp 1s infinite}
+.bm.typing span:nth-child(2){animation-delay:.18s}
+.bm.typing span:nth-child(3){animation-delay:.36s}
+@keyframes tp{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.botchips{display:flex;gap:6px;padding:8px 10px 4px;overflow-x:auto;white-space:nowrap}
+.botchips button{flex:0 0 auto;background:var(--card);border:1px solid var(--line2);color:var(--ink);
+  border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;cursor:pointer}
+.botchips button:active{border-color:var(--acc);color:var(--acc)}
+.botin{display:flex;gap:8px;align-items:center;padding:10px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.botin .cin{margin:0;flex:1}
+.bsend{flex:0 0 auto;width:48px;padding:0;height:40px;border-radius:12px;font-size:15px}
+/* ---- 30s ad while the model thinks (Free only) --------------------------- */
+.wad{position:fixed;inset:0;z-index:95;background:rgba(3,6,5,.95);display:flex;align-items:center;justify-content:center;padding:18px}
+.wad[hidden]{display:none}
+.wadcard{width:100%;max-width:340px;background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:12px;text-align:center}
+.wadtop{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--mut);margin-bottom:8px}
+.wadtop b{color:var(--acc)}
+.wadbar{height:4px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:10px}
+.wadbar i{display:block;height:100%;width:0;background:var(--grad);transition:width 1s linear}
+.wadslot{min-height:250px;display:flex;align-items:center;justify-content:center}
+.wadnote{font-size:11.5px;color:var(--mut);margin-top:8px;line-height:1.75}
 </style>
 </head>
 <body>
@@ -373,7 +409,6 @@ main::-webkit-scrollbar-track,.sbody::-webkit-scrollbar-track{background:transpa
 </header>
 
 <main id="main">
-  <div class="adzone" id="adTop"></div>
   <div class="empty" id="empty">
     <p class="prompt">fares@ai:~$ <span class="cursor"></span></p>
     <h2 class="big">يلا بينا، عايز إيه؟</h2>
@@ -385,7 +420,6 @@ main::-webkit-scrollbar-track,.sbody::-webkit-scrollbar-track{background:transpa
       <button class="chip"><b>+</b> عايز خطة أذاكر بيها كل يوم</button>
     </div>
   </div>
-  <div class="adzone" id="adBottom"></div>
 </main>
 
 <footer>
@@ -422,6 +456,11 @@ main::-webkit-scrollbar-track,.sbody::-webkit-scrollbar-track{background:transpa
       <div style="font-size:11px;color:var(--mut);margin-top:8px" id="useNote">الحد بيترجع تاني بعد نص الليل.</div>
     </div>
 
+    <div id="bonusBox" hidden>
+      <button class="srow" id="bonusBtn">شاهد إعلان وخد 5 رسائل زيادة</button>
+      <div class="cmsg" id="bonusMsg"></div>
+    </div>
+
     <div class="sec">المحادثات</div>
     <button class="srow" id="histRow">المحادثات القديمة</button>
     <button class="srow" id="authRow">تسجيل الدخول / الخروج</button>
@@ -433,23 +472,13 @@ main::-webkit-scrollbar-track,.sbody::-webkit-scrollbar-track{background:transpa
       <button class="btn cbtn" id="codeGo">فعّل الكود</button>
       <div class="cmsg" id="codeMsg"></div>
     </div>
-    <button class="srow" id="adminRow" hidden>لوحة أكواد الاشتراك</button>
-    <div id="adminBox" class="cbox" hidden>
-      <div class="arow">
-        <select id="aPlan" class="cin"><option value="pro">Pro</option><option value="max">Max</option></select>
-        <input id="aDays" class="cin" type="number" min="1" max="3650" value="30" inputmode="numeric">
-      </div>
-      <button class="btn cbtn" id="aGen">ولّد 10 أكواد</button>
-      <div class="cmsg" id="aMsg"></div>
-      <div class="alist" id="aList"></div>
-    </div>
+    <button class="srow" id="botRow">بوت الاشتراك · اسألني</button>
 
     <div class="sec">الخطط</div>
     <div id="plansBox"></div>
 
-    <div id="adSlotWrap"></div>
     <div style="font-size:11px;color:var(--mut);margin:14px 2px 24px;line-height:1.7">
-      الاشتراك على واتساب: دوس «اشترك على واتساب» وكلّمنا، وبعد ما تدفع بيوصلك كود، وحطه في «عندي كود» فيتفعّل لمدة محددة وبعدها بيرجع Free. مفيش دفع أونلاين ولا كارت على الموقع.
+      الاشتراك كله جوّه التطبيق: افتح «بوت الاشتراك»، اعرف الباقات والأسعار وإزاي تجيب كود، وبعد ما الكود يوصلك حطه في «عندي كود» فيتفعّل لمدة محددة وبعدها بيرجع Free. مفيش دفع أونلاين ولا كارت على الموقع.
     </div>
   </div>
 </aside>
@@ -464,6 +493,36 @@ main::-webkit-scrollbar-track,.sbody::-webkit-scrollbar-track{background:transpa
   <div class="dlist" id="dlist"></div>
   <div class="dfoot"><button class="btn" id="dnew">+ محادثة جديدة</button></div>
 </aside>
+
+<aside class="sheet" id="botSheet" aria-label="بوت الاشتراك">
+  <div class="dhead">
+    <div class="botav">F</div>
+    <b>بوت الاشتراك</b>
+    <span class="boton">شغّال</span>
+    <div style="flex:1"></div>
+    <button class="iconbtn" id="botClose" aria-label="إغلاق">✕</button>
+  </div>
+  <div class="botmsgs" id="botMsgs"></div>
+  <div class="botchips" id="botChips">
+    <button data-q="بكام الباقات؟">بكام الباقات؟</button>
+    <button data-q="إيه الفرق بين Pro و Max؟">Pro ولا Max؟</button>
+    <button data-q="إزاي أجيب كود؟">إزاي أجيب كود؟</button>
+    <button data-q="الحد اليومي كام؟">الحد اليومي</button>
+  </div>
+  <div class="botin">
+    <input id="botQ" class="cin" placeholder="اكتب سؤالك عن الاشتراك…" autocomplete="off">
+    <button class="btn bsend" id="botSend" aria-label="إرسال">➤</button>
+  </div>
+</aside>
+
+<div class="wad" id="waitAd" hidden>
+  <div class="wadcard">
+    <div class="wadtop"><b>إعلان</b><span id="waitAdNum">30 ثانية</span></div>
+    <div class="wadbar"><i id="waitAdBar"></i></div>
+    <div class="wadslot" id="waitAdSlot"></div>
+    <div class="wadnote">الإعلان ده هو اللي مخلي النسخة المجانية شغالة. الرد بيظهر بعد <b id="waitAdNum2">30</b> ثانية.</div>
+  </div>
+</div>
 
 <script>
 // The Worker holds every API key. This page only knows the Worker's address.
@@ -814,7 +873,6 @@ function addBubble(role, text, cls, quiet) {
   b.innerHTML = render(text || '');
   wrap.appendChild(av); wrap.appendChild(b);
   mainEl.appendChild(wrap);
-  if (typeof placeFeedAd === 'function') { try { placeFeedAd(); } catch (e) {} }
   if (!quiet) scroll();
   return b;
 }
@@ -1042,6 +1100,7 @@ async function send(text, opts) {
   }
   qEl.value = ''; autoGrow();
   setStatus(used === 'mine' ? 'بودّي الموديل…' : 'بيفكر…');
+  if (!retry && adGate()) showWaitAd();
 
   var bubble = addBubble('assistant', '');
   var cursor = document.createElement('span');
@@ -1253,8 +1312,7 @@ function renderPlans(info) {
       (isCur
         ? '<button disabled>مفعّلة</button>'
         : (p.paid
-            ? '<a class="subbtn" target="_blank" rel="noopener" href="https://wa.me/201280249274?text=' +
-              encodeURIComponent('عايز أشترك في FARES AI - باقة ' + p.name) + '">اشترك على واتساب</a>'
+            ? '<button class="subbtn" type="button" onclick="openBot(\'' + p.id + '\')">اعرف تفاصيل الاشتراك</button>'
             : '<button disabled>مفعّلة</button>')) +
       '</div>';
   }
@@ -1263,20 +1321,14 @@ function renderPlans(info) {
   var chip = document.getElementById('planChip');
   if (chip) { chip.textContent = planLabel(cur); chip.classList.toggle('on', cur === 'free'); }
 
-  var wrap = document.getElementById('adSlotWrap');
-  if (wrap) {
-    wrap.innerHTML = cur === 'free'
-      ? '<div class="adslot">مساحة إعلان<small>فاضية دلوقتي · بتظهر لخطة Free بس</small></div>'
-      : '';
-  }
-
   var used = info && typeof info.used === 'number' ? info.used : null;
   var cap = info && info.cap ? info.cap : 0;
+  var bonus = info && typeof info.bonus === 'number' ? info.bonus : 0;
   var t = document.getElementById('useTxt'), bar = document.getElementById('useBar'), note = document.getElementById('useNote');
-  if (t) t.textContent = used === null ? '—' : (used + ' / ' + (cap ? cap : '∞'));
-  if (bar) bar.style.width = cap ? Math.min(100, Math.round(used / cap * 100)) + '%' : '4%';
+  if (t) t.textContent = used === null ? '—' : (used + ' / ' + (cap ? (cap + bonus) : '∞'));
+  if (bar) bar.style.width = (cap + bonus) ? Math.min(100, Math.round(used / (cap + bonus) * 100)) + '%' : '4%';
   if (note) note.textContent = cap ? 'الحد بيرجع تاني بعد نص الليل.' : 'خطتك من غير حد يومي.';
-  if (typeof renderAds === 'function') renderAds();
+  if (typeof renderBonus === 'function') renderBonus(info);
 }
 
 async function loadPlan() {
@@ -1289,8 +1341,6 @@ async function loadPlan() {
     if (nm) nm.textContent = (ME && ME.signed_in) ? (ME.name || 'حسابك') : 'مش داخل بحساب';
     if (ml) ml.textContent = (ME && ME.signed_in) ? (ME.email || '') : 'سجّل دخولك بجوجل عشان الخطة والحد اليومي يشتغلوا';
     if (av) av.textContent = (ME && ME.signed_in) ? String(ME.name || ME.email || 'F').charAt(0).toUpperCase() : '؟';
-    var ar = document.getElementById('adminRow');
-    if (ar) ar.hidden = !(j && j.is_admin);
     if (j && j.expires_at && j.plan !== 'free') {
       var d = new Date(j.expires_at);
       var nEl = document.getElementById('useNote');
@@ -1307,9 +1357,7 @@ function cmsg(el, text, cls) {
 }
 (function wireCodes() {
   var rRow = document.getElementById('redeemRow'), rBox = document.getElementById('redeemBox');
-  var aRow = document.getElementById('adminRow'), aBox = document.getElementById('adminBox');
   if (rRow && rBox) rRow.onclick = function () { rBox.hidden = !rBox.hidden; if (!rBox.hidden) document.getElementById('codeIn').focus(); };
-  if (aRow && aBox) aRow.onclick = function () { aBox.hidden = !aBox.hidden; if (!aBox.hidden) loadCodes(); };
 
   var go = document.getElementById('codeGo');
   if (go) go.onclick = async function () {
@@ -1325,25 +1373,12 @@ function cmsg(el, text, cls) {
         cmsg(msg, 'تم. خطتك بقت ' + planLabel(j.plan) + ' لحد ' + new Date(j.expires_at).toLocaleDateString('ar-EG'), 'ok');
         inp.value = '';
         await loadPlan();
-        if (typeof renderAds === 'function') renderAds();
+        if (typeof renderBonus === 'function') renderBonus(PLAN_INFO);
       }
     } catch (e) { cmsg(msg, 'الشبكة وقعت، جرّب تاني.', 'bad'); }
     go.disabled = false;
   };
 
-  var gen = document.getElementById('aGen');
-  if (gen) gen.onclick = async function () {
-    var plan = document.getElementById('aPlan').value, days = document.getElementById('aDays').value;
-    var msg = document.getElementById('aMsg');
-    gen.disabled = true; cmsg(msg, 'بيولّد 10 أكواد…');
-    try {
-      var r = await fetch(API + '/admin/code', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ plan: plan, days: Number(days), count: 10 }) });
-      var j = await r.json();
-      if (!r.ok) { cmsg(msg, (j && j.error) || 'فشل.', 'bad'); }
-      else { cmsg(msg, 'اتولد ' + j.count + ' كود · ' + planLabel(j.plan) + ' · ' + j.days + ' يوم', 'ok'); loadCodes(); }
-    } catch (e) { cmsg(msg, 'الشبكة وقعت.', 'bad'); }
-    gen.disabled = false;
-  };
   document.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest ? ev.target.closest('.ccopy') : null;
     if (!b) return;
@@ -1354,30 +1389,8 @@ function cmsg(el, text, cls) {
   });
 })();
 
-async function loadCodes() {
-  var box = document.getElementById('aList');
-  if (!box) return;
-  box.textContent = '…';
-  try {
-    var r = await fetch(API + '/admin/codes', { headers: authHeaders() });
-    var j = await r.json();
-    if (!r.ok) { box.textContent = (j && j.error) || 'مش متاح'; return; }
-    var list = j.codes || [];
-    if (!list.length) { box.textContent = 'مفيش أكواد لسه.'; return; }
-    box.innerHTML = list.map(function (c) {
-      var when = c.used ? ('مستخدم' + (c.used_email ? ' · ' + esc(c.used_email) : '')) : 'متاح';
-      return '<div class="crow' + (c.used ? ' uc' : '') + '"><b>' + esc(c.code) + '</b>' +
-        '<span>' + esc(String(c.plan).toUpperCase()) + ' · ' + c.days + ' يوم · ' + esc(when) + '</span>' +
-        (c.used ? '' : '<button class="ccopy" type="button" data-code="' + esc(c.code) + '">نسخ</button>') +
-        '</div>';
-    }).join('');
-  } catch (e) { box.textContent = 'الشبكة وقعت.'; }
-}
-
-
-// ---- ads: display banner, Free plan only ---------------------------------
-// Master switch: owner chose to run ads with all Adsterra categories allowed (no gambling filter).
-// Flip to false to blank every Free-only slot again.
+// ---- ads: no banners anywhere; ads only play as the 30s wait unit --------
+// Master switch: one place to turn every ad off.
 var ADS_ENABLED = true;
 var AD_KEY = '4443d11117667b79c4c82026e8d8e424';
 var AD_SRC = 'https://bauval.org/22/4443d11117667b79c4c82026e8d8e424';
@@ -1388,54 +1401,6 @@ function adFrame() {
   f.title = 'ad';
   f.src = 'ads.html?slot=' + (AD_SLOT++) + '&t=' + Date.now();
   return f;
-}
-function fillZone(id) {
-  var z = document.getElementById(id);
-  if (!z) return;
-  if (!z.firstChild) z.appendChild(adFrame());
-  z.classList.add('on');
-}
-function clearAds() {
-  ['adTop', 'adBottom'].forEach(function (id) {
-    var z = document.getElementById(id);
-    if (z) { z.classList.remove('on'); z.innerHTML = ''; }
-  });
-  var f = document.getElementById('adFeed');
-  if (f) f.remove();
-}
-function placeFeedAd() {
-  var main = document.getElementById('main');
-  if (!main || !PLAN_INFO || PLAN_INFO.plan !== 'free' || !ADS_ENABLED) {
-    var gone = document.getElementById('adFeed');
-    if (gone) gone.remove();
-    return;
-  }
-  var msgs = main.querySelectorAll('.msg');
-  if (msgs.length < 2) {
-    var g2 = document.getElementById('adFeed');
-    if (g2) g2.remove();
-    return;
-  }
-  var last = msgs[msgs.length - 1];
-  var old = document.getElementById('adFeed');
-  if (old) {
-    // keep the same frame (one ad request per conversation, not one per message)
-    if (old.nextElementSibling !== last) last.parentNode.insertBefore(old, last);
-    return;
-  }
-  var z = document.createElement('div');
-  z.className = 'adzone adfeed on';
-  z.id = 'adFeed';
-  z.appendChild(adFrame());
-  last.parentNode.insertBefore(z, last);
-}
-function renderAds() {
-  if (!ADS_ENABLED) { clearAds(); return; }
-  var free = PLAN_INFO && PLAN_INFO.plan === 'free';
-  if (!free) { clearAds(); return; }
-  fillZone('adTop');
-  fillZone('adBottom');
-  placeFeedAd();
 }
 
 function openSettings() {
@@ -1687,6 +1652,211 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.register("/sw.js").catch(function () {});
   });
 }
+
+// ---- subscription bot: the in-app subscription path ----------------------
+var BOT_TEL = '+201280249274';
+var BOT_READY = false;
+var BOT_CODE = 'عشان تجيب كود:\n1) اختار الباقة (Pro أو Max).\n2) كلّمنا على ' + BOT_TEL + ' وقول الباقة اللي عايزها.\n3) بعد ما تدفع بيوصلك كود شكله FARES-PRO-XXXX-XXXX.\n4) افتح «عندي كود» في الإعدادات، اكتبه، واضغط فعّل الكود.\n\nالكود بيتفعّل على حسابك انت بس، ولمرة واحدة، وبيقعد المدة المكتوبة (30 يوم مثلاً) وبعدها بترجع Free.';
+function botBox() { return document.getElementById('botMsgs'); }
+function botScroll() { var b = botBox(); if (b) b.scrollTop = b.scrollHeight; }
+function botAdd(who, text) {
+  var b = botBox(); if (!b) return null;
+  var d = document.createElement('div');
+  d.className = 'bm ' + who;
+  d.textContent = text;
+  b.appendChild(d); botScroll();
+  return d;
+}
+function botTyping() {
+  var b = botBox(); if (!b) return null;
+  var d = document.createElement('div');
+  d.className = 'bm bot typing';
+  d.innerHTML = '<span></span><span></span><span></span>';
+  b.appendChild(d); botScroll();
+  return d;
+}
+function botPlanBlock() {
+  var ps = (PLAN_INFO && PLAN_INFO.plans) || [];
+  if (!ps.length) {
+    return 'Free: مجاناً، 50 رسالة في اليوم.\nPro: 99 جنيه في الشهر، 2000 رسالة في اليوم ومن غير إعلانات.\nMax: 249 جنيه في الشهر، من غير أي حد يومي.';
+  }
+  var out = '';
+  for (var i = 0; i < ps.length; i++) {
+    var p = ps[i];
+    out += (i ? '\n\n' : '') + p.name + ' — ' + p.price + '\n' +
+      (p.cap ? p.cap + ' رسالة في اليوم' : 'من غير حد يومي') +
+      ((p.features && p.features.length) ? '\n' + p.features.map(function (f) { return '• ' + f; }).join('\n') : '');
+  }
+  return out;
+}
+function botPlanOne(id) {
+  var ps = (PLAN_INFO && PLAN_INFO.plans) || [];
+  for (var i = 0; i < ps.length; i++) {
+    if (ps[i].id === id) {
+      var p = ps[i];
+      return 'باقة ' + p.name + ' — ' + p.price + '\n' +
+        (p.cap ? p.cap + ' رسالة في اليوم' : 'من غير حد يومي') +
+        ((p.features && p.features.length) ? '\n' + p.features.map(function (f) { return '• ' + f; }).join('\n') : '') +
+        '\n\nعايزها؟ قولي وأنا أقولك خطوة خطوة إزاي تجيب الكود.';
+    }
+  }
+  return '';
+}
+function botLocal(q) {
+  var t = String(q || '').toLowerCase();
+  function has() { for (var i = 0; i < arguments.length; i++) if (t.indexOf(arguments[i]) !== -1) return true; return false; }
+  if (has('max')) return botPlanOne('max');
+  if (has('pro')) return botPlanOne('pro');
+  if (has('free', 'مجان')) return botPlanOne('free');
+  if (has('كود', 'كوبون', 'redeem', 'فاوتشر')) return BOT_CODE;
+  if (has('رقم', 'واتساب', 'whatsapp', 'كلم', 'تواصل', 'اتواصل')) {
+    return 'الرقم اللي تكلم عليه: ' + BOT_TEL + '\nقول الباقة اللي عايزها وبس، والباقي عليّا.';
+  }
+  if (has('حد', 'رسائل', 'يومي')) {
+    return 'Free: 50 رسالة في اليوم، والعداد بيرجع صفر بعد نص الليل.\nPro: 2000 رسالة في اليوم.\nMax: من غير أي حد خالص.';
+  }
+  if (has('الغاء', 'إلغاء', 'استرجاع', 'فلوس', 'refund', 'دفع', 'فيزا', 'كارت')) {
+    return 'مفيش دفع أونلاين ولا كارت على الموقع. الفلوس بتتدفع مع ' + BOT_TEL + ' مباشرة، والكود بيوصلك بعدها. لو حصلت مشكلة في كود، كلمنا على نفس الرقم ونظبطها.';
+  }
+  if (has('سعر', 'بكام', 'بكم', 'أسعار', 'اسعار', 'باقة', 'باقات', 'خطط', 'خطة', 'اشتراك', 'اشترك', 'أشترك', 'فرق')) {
+    return 'دي الباقات كلها:\n\n' + botPlanBlock() + '\n\n' + BOT_CODE;
+  }
+  return '';
+}
+async function botSay(q) {
+  var local = botLocal(q);
+  var tp = botTyping();
+  var out = '';
+  if (local) {
+    await new Promise(function (r) { setTimeout(r, 380); });
+    out = local;
+  } else {
+    try {
+      var r = await fetch(API + '/bot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: q })
+      });
+      var j = await r.json();
+      out = (j && j.a) ? String(j.a) : '';
+    } catch (e) { out = ''; }
+    if (!out) out = 'مش فاهم السؤال ده قوي. بص، الباقات كده:\n\n' + botPlanBlock() + '\n\n' + BOT_CODE;
+  }
+  if (tp && tp.parentNode) tp.parentNode.removeChild(tp);
+  botAdd('bot', out);
+}
+function botSend(text) {
+  text = String(text || '').trim();
+  if (!text) return;
+  botAdd('me', text);
+  var inp = document.getElementById('botQ');
+  if (inp) inp.value = '';
+  botSay(text);
+}
+function openBot(planId) {
+  var sh = document.getElementById('botSheet');
+  if (!sh) return;
+  sh.classList.add('on');
+  if (!BOT_READY) {
+    BOT_READY = true;
+    botAdd('bot', 'أهلاً 👋 أنا بوت الاشتراك بتاع FARES AI. معايا الباقات والأسعار وإزاي تجيب كود. اسألني أي حاجة.');
+    if (planId) { botAdd('me', 'عايز أعرف عن باقة ' + planLabel(planId)); botSay(planId); }
+  } else if (planId) {
+    botAdd('me', 'عايز أعرف عن باقة ' + planLabel(planId));
+    botSay(planId);
+  }
+  if (!PLAN_INFO) loadPlan();
+  setTimeout(function () { var i = document.getElementById('botQ'); if (i) i.focus(); }, 250);
+}
+function closeBot() { var sh = document.getElementById('botSheet'); if (sh) sh.classList.remove('on'); }
+(function wireBot() {
+  var row = document.getElementById('botRow'), cl = document.getElementById('botClose');
+  var sendB = document.getElementById('botSend'), inp = document.getElementById('botQ');
+  if (row) row.onclick = function () { openBot(); };
+  if (cl) cl.onclick = closeBot;
+  if (sendB) sendB.onclick = function () { botSend(inp && inp.value); };
+  if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); botSend(inp.value); } });
+  var chips = document.getElementById('botChips');
+  if (chips) chips.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!b) return;
+    botSend(b.getAttribute('data-q') || b.textContent);
+  });
+})();
+
+// ---- 30-second ad while the model thinks: Free only, every 7-10 messages ---
+var AD_WAIT_SECONDS = 30;
+var waitAdTimer = null;
+function adAllowed() {
+  return !!(ADS_ENABLED && PLAN_INFO && PLAN_INFO.plan === 'free' && !PLAN_INFO.no_ads);
+}
+function adGate() {
+  if (!adAllowed()) return false;
+  var n = 0;
+  try { n = Number(localStorage.getItem('fa_n') || 0) || 0; } catch (e) {}
+  n++;
+  try { localStorage.setItem('fa_n', String(n)); } catch (e) {}
+  return n % 5 === 0; // one ad after every 5 messages, never more often
+}
+function showWaitAd(onDone) {
+  var ov = document.getElementById('waitAd');
+  if (!ov) return;
+  var slot = document.getElementById('waitAdSlot');
+  if (slot && !slot.firstChild) { try { slot.appendChild(adFrame()); } catch (e) {} }
+  var num = document.getElementById('waitAdNum'), num2 = document.getElementById('waitAdNum2'), bar = document.getElementById('waitAdBar');
+  var left = AD_WAIT_SECONDS;
+  ov.hidden = false; ov.classList.add('on');
+  if (bar) bar.style.width = '0%';
+  if (num) num.textContent = left + ' ثانية';
+  if (num2) num2.textContent = String(left);
+  clearInterval(waitAdTimer);
+  waitAdTimer = setInterval(function () {
+    left--;
+    if (num) num.textContent = Math.max(0, left) + ' ثانية';
+    if (num2) num2.textContent = String(Math.max(0, left));
+    if (bar) bar.style.width = Math.round((AD_WAIT_SECONDS - left) / AD_WAIT_SECONDS * 100) + '%';
+    if (left <= 0) {
+      clearInterval(waitAdTimer);
+      ov.classList.remove('on');
+      ov.hidden = true;
+      if (typeof onDone === 'function') { try { onDone(); } catch (e) {} }
+    }
+  }, 1000);
+}
+
+// The day's messages are gone: one ad buys 5 more, and the server is the one counting.
+function renderBonus(info) {
+  var box = document.getElementById('bonusBox');
+  if (!box) return;
+  var plan = info && info.plan ? info.plan : 'free';
+  var cap = info && info.cap ? info.cap : 0;
+  var used = info && typeof info.used === 'number' ? info.used : 0;
+  var bonus = info && typeof info.bonus === 'number' ? info.bonus : 0;
+  var noAds = !!(info && info.no_ads);
+  var out = !!(cap && used >= cap + bonus);
+  box.hidden = !(out && !noAds && ADS_ENABLED && plan === 'free');
+}
+function watchBonusAd() {
+  var btn = document.getElementById('bonusBtn'), msg = document.getElementById('bonusMsg');
+  if (btn) btn.disabled = true;
+  if (msg) cmsg(msg, 'الإعلان شغال… سيب الصفحة زي ما هي 30 ثانية.');
+  showWaitAd(async function () {
+    try {
+      var r = await fetch(API + '/bonus', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: '{}' });
+      var j = await r.json();
+      if (!r.ok) { if (msg) cmsg(msg, (j && j.detail) || 'مش عارف أزود دلوقتي، جرّب تاني.', 'bad'); }
+      else {
+        if (msg) cmsg(msg, 'تم. معاك ' + j.bonus + ' رسالة زيادة النهاردة.', 'ok');
+        await loadPlan();
+      }
+    } catch (e) { if (msg) cmsg(msg, 'الشبكة وقعت، جرّب تاني.', 'bad'); }
+    if (btn) btn.disabled = false;
+  });
+}
+(function wireBonus() {
+  var b = document.getElementById('bonusBtn');
+  if (b) b.onclick = watchBonusAd;
+})();
 </script>
 </body>
 </html>
