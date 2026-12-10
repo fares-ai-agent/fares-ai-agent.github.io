@@ -276,6 +276,9 @@ textarea{
 .plan .cap{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.6}
 .plan .soon{position:absolute;top:12px;left:12px;font-family:var(--mono);font-size:9px;letter-spacing:.06em;padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
 .plan button{margin-top:10px;width:100%;padding:9px;border-radius:11px;border:1px solid var(--line);background:transparent;color:var(--mut);font-family:inherit;font-size:13px;cursor:not-allowed;opacity:.75}
+.plan .feats{margin:8px 0 0;padding-inline-start:16px;color:var(--ink);font-size:12.5px;line-height:1.75}
+.plan .feats li{margin:2px 0;color:var(--mut)}
+.plan.cur .feats li{color:var(--ink)}
 .adslot{margin-top:12px;border:1px dashed var(--line);border-radius:14px;padding:18px 12px;text-align:center;color:var(--mut);font-family:var(--mono);font-size:11px;letter-spacing:.05em}
 .adslot small{display:block;margin-top:6px;font-size:10px;opacity:.7}
 
@@ -326,7 +329,7 @@ main::-webkit-scrollbar-track,.sbody::-webkit-scrollbar-track{background:transpa
       ادخل بجوجل
     </button>
     <div><button class="glink" id="gskip">كمّل من غير حساب</button></div>
-    <p class="gnote">الحساب بيفتح الشات ويحفظ محادثاتك، وكل حساب ليه حدّ يومي خاص بيه على خطة Free (300 رسالة).</p>
+    <p class="gnote">الحساب بيفتح الشات ويحفظ محادثاتك، وكل حساب ليه حدّ يومي خاص بيه على خطة Free (350 رسالة).</p>
   </div>
 </div>
 <header>
@@ -574,7 +577,8 @@ function paint() {
     emptyEl.style.display = 'none';
     msgs.forEach(function (m) { var _b = addBubble(m.role, m.content, null, true); if (m.role === 'assistant' && m.warnHead) _b.innerHTML = warnHeadHtml(m.warnHead) + _b.innerHTML; if (m.warn && m.role === 'assistant') _b.appendChild(warnBox(m.warn)); });
   }
-  scroll();
+  stickBottom = true;
+  scroll(true);
 }
 
 function syncCurrent() {
@@ -730,7 +734,14 @@ function setModel(m) {
   if (m === 'mine') fetch(API + '/warm').catch(function () {});   // start the container early
 }
 
-function scroll() { mainEl.scrollTop = mainEl.scrollHeight; }
+var stickBottom = true;
+function nearBottom() {
+  return (mainEl.scrollHeight - mainEl.scrollTop - mainEl.clientHeight) < 90;
+}
+mainEl.addEventListener('scroll', function () { stickBottom = nearBottom(); }, { passive: true });
+function scroll(force) {
+  if (force || stickBottom) { mainEl.scrollTop = mainEl.scrollHeight; stickBottom = true; }
+}
 
 function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function render(text) {
@@ -986,6 +997,8 @@ async function send(text, opts) {
   busy = true;
   sendBtn.disabled = true;
   emptyEl.style.display = 'none';
+  stickBottom = true;
+  scroll(true);
   if (!retry) {
     addBubble('user', text || (sentImages.length ? 'صورة' : ''));
     msgs.push({ role: 'user', content: text });
@@ -1198,6 +1211,9 @@ function renderPlans(info) {
       '<h4>' + esc(p.name) + (isCur ? ' · خطتك' : '') + '</h4>' +
       '<div class="price">' + esc(p.price) + '</div>' +
       '<div class="cap">' + esc(p.cap_text) + '</div>' +
+      (p.features && p.features.length
+        ? '<ul class="feats">' + p.features.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>'
+        : '') +
       '<button disabled>' + (isCur ? 'مفعّلة' : 'الدفع لسه مش متفعّل') + '</button>' +
       '</div>';
   }
