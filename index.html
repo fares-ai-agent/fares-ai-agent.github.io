@@ -276,6 +276,18 @@ textarea{
 .plan .cap{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.6}
 .plan .soon{position:absolute;top:12px;left:12px;font-family:var(--mono);font-size:9px;letter-spacing:.06em;padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
 .plan button{margin-top:10px;width:100%;padding:9px;border-radius:11px;border:1px solid var(--line);background:transparent;color:var(--mut);font-family:inherit;font-size:13px;cursor:not-allowed;opacity:.75}
+.cbox{margin:8px 0 4px;padding:10px;border:1px solid var(--line2);border-radius:12px;background:#08110c}
+.cin{width:100%;margin:0 0 8px;padding:9px 10px;border:1px solid var(--line2);border-radius:10px;background:#060a10;color:var(--ink);font:inherit;font-size:13px}
+.cin:focus{outline:none;border-color:var(--acc)}
+.arow{display:flex;gap:8px}
+.arow .cin{margin-bottom:8px}
+.cbtn{width:100%;margin:0 0 6px}
+.cmsg{font-size:12px;color:var(--mut);min-height:16px;line-height:1.6}
+.cmsg.ok{color:var(--acc)}
+.cmsg.bad{color:var(--bad)}
+.alist{margin-top:6px;font-family:var(--mono);font-size:11.5px;color:var(--mut);line-height:1.9;max-height:190px;overflow:auto}
+.alist b{color:var(--acc);font-weight:700}
+.alist .uc{opacity:.45;text-decoration:line-through}
 .plan .feats{margin:8px 0 0;padding-inline-start:16px;color:var(--ink);font-size:12.5px;line-height:1.75}
 .plan .feats li{margin:2px 0;color:var(--mut)}
 .plan.cur .feats li{color:var(--ink)}
@@ -408,12 +420,30 @@ main::-webkit-scrollbar-track,.sbody::-webkit-scrollbar-track{background:transpa
     <button class="srow" id="histRow">المحادثات القديمة</button>
     <button class="srow" id="authRow">تسجيل الدخول / الخروج</button>
 
+    <div class="sec">الاشتراك</div>
+    <button class="srow" id="redeemRow">عندي كود</button>
+    <div id="redeemBox" class="cbox" hidden>
+      <input id="codeIn" class="cin" placeholder="FARES-PRO-XXXX-XXXX" autocomplete="off" spellcheck="false" dir="ltr">
+      <button class="btn cbtn" id="codeGo">فعّل الكود</button>
+      <div class="cmsg" id="codeMsg"></div>
+    </div>
+    <button class="srow" id="adminRow" hidden>لوحة أكواد الاشتراك</button>
+    <div id="adminBox" class="cbox" hidden>
+      <div class="arow">
+        <select id="aPlan" class="cin"><option value="pro">Pro</option><option value="max">Max</option></select>
+        <input id="aDays" class="cin" type="number" min="1" max="3650" value="30" inputmode="numeric">
+      </div>
+      <button class="btn cbtn" id="aGen">ولّد كود</button>
+      <div class="cmsg" id="aMsg"></div>
+      <div class="alist" id="aList"></div>
+    </div>
+
     <div class="sec">الخطط</div>
     <div id="plansBox"></div>
 
     <div id="adSlotWrap"></div>
     <div style="font-size:11px;color:var(--mut);margin:14px 2px 24px;line-height:1.7">
-      الدفع مش متفعّل خالص دلوقتي. الخطط المدفوعة ظاهرة عشان تشوفها بس، ومفيش أي مبلغ بيتحسب.
+      الاشتراك بكود: الكود بيتفعّل من «عندي كود»، وبيشتغل لمدة محددة وبعدها بيرجع لحساب Free. مفيش دفع أونلاين ولا كارت على الموقع.
     </div>
   </div>
 </aside>
@@ -1248,7 +1278,77 @@ async function loadPlan() {
     if (nm) nm.textContent = (ME && ME.signed_in) ? (ME.name || 'حسابك') : 'مش داخل بحساب';
     if (ml) ml.textContent = (ME && ME.signed_in) ? (ME.email || '') : 'سجّل دخولك بجوجل عشان الخطة والحد اليومي يشتغلوا';
     if (av) av.textContent = (ME && ME.signed_in) ? String(ME.name || ME.email || 'F').charAt(0).toUpperCase() : '؟';
+    var ar = document.getElementById('adminRow');
+    if (ar) ar.hidden = !(j && j.is_admin);
+    if (j && j.expires_at && j.plan !== 'free') {
+      var d = new Date(j.expires_at);
+      if (note) note.textContent = 'خطتك ' + planLabel(j.plan) + ' لحد ' + d.toLocaleDateString('ar-EG') + '، وبعدها بترجع Free.';
+    }
   } catch (e) {}
+}
+
+// ---- subscription codes --------------------------------------------------
+function cmsg(el, text, cls) {
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'cmsg' + (cls ? ' ' + cls : '');
+}
+(function wireCodes() {
+  var rRow = document.getElementById('redeemRow'), rBox = document.getElementById('redeemBox');
+  var aRow = document.getElementById('adminRow'), aBox = document.getElementById('adminBox');
+  if (rRow && rBox) rRow.onclick = function () { rBox.hidden = !rBox.hidden; if (!rBox.hidden) document.getElementById('codeIn').focus(); };
+  if (aRow && aBox) aRow.onclick = function () { aBox.hidden = !aBox.hidden; if (!aBox.hidden) loadCodes(); };
+
+  var go = document.getElementById('codeGo');
+  if (go) go.onclick = async function () {
+    var inp = document.getElementById('codeIn'), msg = document.getElementById('codeMsg');
+    var code = (inp.value || '').trim().toUpperCase();
+    if (!code) return;
+    go.disabled = true; cmsg(msg, 'بيتحقق…');
+    try {
+      var r = await fetch(API + '/redeem', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ code: code }) });
+      var j = await r.json();
+      if (!r.ok) { cmsg(msg, (j && j.detail) || 'الكود مش مظبوط.', 'bad'); }
+      else {
+        cmsg(msg, 'تم. خطتك بقت ' + planLabel(j.plan) + ' لحد ' + new Date(j.expires_at).toLocaleDateString('ar-EG'), 'ok');
+        inp.value = '';
+        await loadPlan();
+        if (typeof renderAds === 'function') renderAds();
+      }
+    } catch (e) { cmsg(msg, 'الشبكة وقعت، جرّب تاني.', 'bad'); }
+    go.disabled = false;
+  };
+
+  var gen = document.getElementById('aGen');
+  if (gen) gen.onclick = async function () {
+    var plan = document.getElementById('aPlan').value, days = document.getElementById('aDays').value;
+    var msg = document.getElementById('aMsg');
+    gen.disabled = true; cmsg(msg, 'بيولّد…');
+    try {
+      var r = await fetch(API + '/admin/code', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ plan: plan, days: Number(days) }) });
+      var j = await r.json();
+      if (!r.ok) { cmsg(msg, (j && j.error) || 'فشل.', 'bad'); }
+      else { cmsg(msg, 'الكود: ' + j.code + ' · ' + planLabel(j.plan) + ' · ' + j.days + ' يوم', 'ok'); loadCodes(); }
+    } catch (e) { cmsg(msg, 'الشبكة وقعت.', 'bad'); }
+    gen.disabled = false;
+  };
+})();
+
+async function loadCodes() {
+  var box = document.getElementById('aList');
+  if (!box) return;
+  box.textContent = '…';
+  try {
+    var r = await fetch(API + '/admin/codes', { headers: authHeaders() });
+    var j = await r.json();
+    if (!r.ok) { box.textContent = (j && j.error) || 'مش متاح'; return; }
+    var list = j.codes || [];
+    if (!list.length) { box.textContent = 'مفيش أكواد لسه.'; return; }
+    box.innerHTML = list.map(function (c) {
+      var when = c.used ? ('استُخدم' + (c.used_email ? ' · ' + esc(c.used_email) : '')) : 'متاح';
+      return '<div class="' + (c.used ? 'uc' : '') + '"><b>' + esc(c.code) + '</b> · ' + esc(String(c.plan).toUpperCase()) + ' · ' + c.days + ' يوم · ' + esc(when) + '</div>';
+    }).join('');
+  } catch (e) { box.textContent = 'الشبكة وقعت.'; }
 }
 
 
